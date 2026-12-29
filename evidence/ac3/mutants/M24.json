@@ -1,0 +1,84 @@
+{
+  "label": "mutant-M24",
+  "generated_at": "2026-12-29T13:39:44Z",
+  "total": 1,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G9",
+      "description": "transfer/cath-lab dual-signed handoff and zone lock",
+      "passed": false,
+      "checks": [
+        {
+          "name": "transfer_requested",
+          "ok": true,
+          "detail": "status=201 body={'id': 'trf-1', 'encounter_id': 'enc-001', 'from_zone': 'ED', 'to_zone': 'cath_lab', 'status': 'pending_from', 'requested_by': 'dr-1', 'from_signed_by': None, 'from_signed_at': None, 'to_signed_by': None, 'to_signed_at': None, 'created_at': '2026-12-29T13:39:45.252813Z'}"
+        },
+        {
+          "name": "second_active_transfer_rejected",
+          "ok": true,
+          "detail": "status=409 err=transfer_active"
+        },
+        {
+          "name": "old_zone_locked_during_transfer",
+          "ok": true,
+          "detail": "status=409 err=zone_locked"
+        },
+        {
+          "name": "sign_to_before_sign_from_rejected",
+          "ok": true,
+          "detail": "status=409 err=invalid_transition"
+        },
+        {
+          "name": "requester_cannot_sign_from",
+          "ok": true,
+          "detail": "status=409 err=same_actor"
+        },
+        {
+          "name": "sign_from_ok",
+          "ok": true,
+          "detail": "status=200 body={'id': 'trf-1', 'encounter_id': 'enc-001', 'from_zone': 'ED', 'to_zone': 'cath_lab', 'status': 'pending_to', 'requested_by': 'dr-1', 'from_signed_by': 'n-1', 'from_signed_at': '2026-12-29T13:39:45.564713Z', 'to_signed_by': None, 'to_signed_at': None, 'created_at': '2026-12-29T13:39:45.252813Z'}"
+        },
+        {
+          "name": "same_actor_sign_to_rejected",
+          "ok": true,
+          "detail": "status=409 err=same_actor"
+        },
+        {
+          "name": "sign_to_complete",
+          "ok": true,
+          "detail": "status=200 body={'id': 'trf-1', 'encounter_id': 'enc-001', 'from_zone': 'ED', 'to_zone': 'cath_lab', 'status': 'completed', 'requested_by': 'dr-1', 'from_signed_by': 'n-1', 'from_signed_at': '2026-12-29T13:39:45.564713Z', 'to_signed_by': 'dr-2', 'to_signed_at': '2026-12-29T13:39:45.640643Z', 'created_at': '2026-12-29T13:39:45.252813Z'}"
+        },
+        {
+          "name": "encounter_zone_updated",
+          "ok": true,
+          "detail": "zone=cath_lab"
+        },
+        {
+          "name": "old_zone_read_only_after_transfer",
+          "ok": false,
+          "detail": "status=201 err=None"
+        },
+        {
+          "name": "new_zone_accepts_writes",
+          "ok": true,
+          "detail": "status=201 err=None"
+        },
+        {
+          "name": "second_transfer_created",
+          "ok": true,
+          "detail": "status=201 body=None"
+        },
+        {
+          "name": "handoff_back_restores_zone",
+          "ok": true,
+          "detail": "sign_to=200 triage=201"
+        }
+      ],
+      "check_count": 13,
+      "checks_passed": 12,
+      "error": "",
+      "duration_ms": 4687
+    }
+  ]
+}

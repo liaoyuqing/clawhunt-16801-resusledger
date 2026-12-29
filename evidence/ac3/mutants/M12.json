@@ -1,0 +1,84 @@
+{
+  "label": "mutant-M12",
+  "generated_at": "2026-12-29T13:25:53Z",
+  "total": 1,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G5",
+      "description": "weight/dose integer bounds and allergy block",
+      "passed": false,
+      "checks": [
+        {
+          "name": "triage_weight_20",
+          "ok": true,
+          "detail": "status=201"
+        },
+        {
+          "name": "small_weight_order_ready",
+          "ok": true,
+          "detail": "status=200 fail=None body={'id': 'ord-g5-a', 'encounter_id': 'enc-001', 'zone': 'ED', 'drug': 'epinephrine', 'dose_mcg': 150, 'status': 'cosigned', 'placed_by': 'dr-1', 'reviewed_by': 'ph-1', 'cosigned_by': 'dr-2', 'administered_by': None, 'voided_by': None, 'void_reason': None, 'payload_hash': '90776c8a4d2ad465cadcdbcd877c785894c810ddc305f163b983dc1d7b84373c', 'created_at': '2026-12-29T13:25:53.6"
+        },
+        {
+          "name": "dose_within_limit_administered",
+          "ok": true,
+          "detail": "status=201 body={'administration': {'id': 'adm-7c0023a8b1ca3d4f', 'order_id': 'ord-g5-a', 'encounter_id': 'enc-001', 'idempotency_key': 'g5-k1', 'payload_hash': '2b8f36a1a926be390b390d26f22c15304bb37d8ae684705a1cd7f49d124d035b', 'dose_mcg': 150, 'weight_kg': 20, 'nurse_id': 'n-1', 'effective': True, 'created_at': '2026-12-29T13:25:53.723982Z'}, 'duplicate': False, 'order': {'id': 'ord-g5-a', 'enco"
+        },
+        {
+          "name": "dose_above_weight_limit_rejected",
+          "ok": false,
+          "detail": "status=201 err=None"
+        },
+        {
+          "name": "rejected_dose_left_no_administration",
+          "ok": false,
+          "detail": "admins=1 status=administered"
+        },
+        {
+          "name": "string_dose_rejected",
+          "ok": true,
+          "detail": "status=422 err=invalid_field"
+        },
+        {
+          "name": "fractional_dose_rejected",
+          "ok": true,
+          "detail": "status=422 err=invalid_field"
+        },
+        {
+          "name": "zero_dose_rejected",
+          "ok": true,
+          "detail": "status=422 err=invalid_field"
+        },
+        {
+          "name": "zero_weight_rejected",
+          "ok": true,
+          "detail": "status=422 err=out_of_range"
+        },
+        {
+          "name": "active_allergy_blocks_drug",
+          "ok": true,
+          "detail": "status=409 err=allergy_conflict"
+        },
+        {
+          "name": "refuted_allergy_allows_drug",
+          "ok": true,
+          "detail": "status=201 body=None"
+        },
+        {
+          "name": "exact_boundary_allowed",
+          "ok": true,
+          "detail": "status=201 body=None"
+        },
+        {
+          "name": "missing_weight_blocks",
+          "ok": true,
+          "detail": "status=409 err=weight_missing"
+        }
+      ],
+      "check_count": 13,
+      "checks_passed": 11,
+      "error": "",
+      "duration_ms": 1061
+    }
+  ]
+}

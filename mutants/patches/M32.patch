@@ -1,0 +1,11 @@
+--- a/internal/cutover/migration.go
++++ b/internal/cutover/migration.go
+@@ -409,7 +409,7 @@
+ 		core.Fail(w, core.Err(http.StatusServiceUnavailable, "read_only_failed", err.Error()))
+ 		return
+ 	}
+-	if _, err := ldb.ExecContext(ctx, "SET GLOBAL super_read_only=ON"); err != nil {
++	if _, err := ldb.ExecContext(ctx, "SET GLOBAL super_read_only=OFF"); err != nil {
+ 		core.Fail(w, core.Err(http.StatusServiceUnavailable, "read_only_failed", err.Error()))
+ 		return
+ 	}

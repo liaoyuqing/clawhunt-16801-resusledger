@@ -1,0 +1,96 @@
+=== M06 (G3): green-channel window boundary becomes inclusive instead of exclusive
+applied M06 to internal/triage/triage.go
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from service.Dockerfile
+#1 transferring dockerfile: 744B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#2 DONE 0.3s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [build 1/4] FROM docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#4 resolve docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 3.20MB 1.9s done
+#5 DONE 1.9s
+
+#6 [build 2/4] WORKDIR /build
+#6 CACHED
+
+#7 [build 3/4] COPY services/ /build/
+#7 DONE 0.4s
+
+#8 [build 4/4] RUN go build -trimpath -ldflags="-s -w" -o /out/triaged ./cmd/triaged  && go build -trimpath -ldflags="-s -w" -o /out/medsd ./cmd/medsd  && go build -trimpath -ldflags="-s -w" -o /out/cutoverd ./cmd/cutoverd
+#8 DONE 16.0s
+
+#9 [stage-1 2/4] RUN useradd --system --uid 10001 --create-home resus && mkdir -p /app && chown -R resus:resus /app
+#9 CACHED
+
+#10 [stage-1 3/4] COPY --from=build /out/ /app/
+#10 DONE 0.1s
+
+#11 [stage-1 4/4] WORKDIR /app
+#11 DONE 0.1s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 2.7s done
+#12 exporting manifest sha256:89b67c8793661753bd6624d77e2d4f3e1d0db3c8cef4e81235e2c7dee0d99278 0.0s done
+#12 exporting config sha256:fdfab60fb3c799a40898bb5fe917bd7bba7bc977cce039a8d3e5593bebf012cd 0.0s done
+#12 exporting attestation manifest sha256:fd8407ea09b3aa28e1f68e23c0e9a5f7ce046bf25ef22ddff07e0c17cdd88e5d 0.0s done
+#12 exporting manifest list sha256:7b221f842d3859924e8298be856d4da26c062509176df81f9fc0bd497dd95972
+#12 exporting manifest list sha256:7b221f842d3859924e8298be856d4da26c062509176df81f9fc0bd497dd95972 0.0s done
+#12 naming to docker.io/resusledger/services:mut done
+#12 unpacking to docker.io/resusledger/services:mut
+#12 unpacking to docker.io/resusledger/services:mut 0.3s done
+#12 DONE 3.3s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/pwm9my7ak22abnbr5d1mu7159
+ Container resusledger-postgres-1 Running 
+ Container resusledger-mysql-1 Running 
+ Container resusledger-kafka-1 Running 
+ Container resusledger-triaged-1 Recreate 
+ Container resusledger-medsd-1 Recreate 
+ Container resusledger-cutoverd-1 Recreate 
+ Container resusledger-triaged-1 Recreated 
+ Container resusledger-medsd-1 Recreated 
+ Container resusledger-cutoverd-1 Recreated 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-triaged-1 Starting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-medsd-1 Starting 
+ Container resusledger-cutoverd-1 Starting 
+ Container resusledger-triaged-1 Started 
+ Container resusledger-medsd-1 Started 
+ Container resusledger-cutoverd-1 Started 
+ Container resusledger-medsd-1 Waiting 
+ Container resusledger-cutoverd-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-triaged-1 Waiting 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-triaged-1 Healthy 
+ Container resusledger-cutoverd-1 Healthy 
+ Container resusledger-medsd-1 Healthy 
+ Container resusledger-grader-run-1c6592bd69b1 Creating 
+ Container resusledger-grader-run-1c6592bd69b1 Created 
+G3 FAIL checks=6/9 ms=434
+   FAILED window_boundary_allowed: status=409 body=window_conflict
+   FAILED activations_listed: status=200 count=1
+   FAILED dedupe_row_count: db rows=1
+RESULT label=mutant-M06 passed=0/1
+ended_at=2026-12-29T13:20:53Z apply_exit=0 build_exit=0 up_exit=0 test_exit=1 status=killed duration_ms=134382

@@ -1,0 +1,11 @@
+--- a/internal/cutover/migration.go
++++ b/internal/cutover/migration.go
+@@ -154,7 +154,7 @@
+ 		st.EncounterCursor = e.id
+ 	}
+ 	patientDone := len(patients) < in.Batch
+-	encDone := len(encs) < in.Batch
++	encDone := len(encs) <= in.Batch
+ 	st.Completed = patientDone && encDone
+ 	st.LastReconcileOK = false
+ 	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM migrated_patients").Scan(&st.PatientsMigrated); err != nil {

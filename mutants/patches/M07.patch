@@ -1,0 +1,11 @@
+--- a/internal/triage/triage.go
++++ b/internal/triage/triage.go
+@@ -714,7 +714,7 @@
+ 		return
+ 	}
+ 	var conflictID string
+-	err = tx.QueryRowContext(ctx, "SELECT id FROM green_activations WHERE encounter_id=$1 AND abs(extract(epoch FROM (activated_at - $2::timestamptz))) < window_minutes * 60 ORDER BY activated_at ASC LIMIT 1", encounter, at).Scan(&conflictID)
++	err = tx.QueryRowContext(ctx, "SELECT id FROM green_activations WHERE encounter_id=$1 AND extract(epoch FROM (activated_at - $2::timestamptz)) < window_minutes * 60 ORDER BY activated_at ASC LIMIT 1", encounter, at).Scan(&conflictID)
+ 	if err == nil {
+ 		core.Fail(w, core.Err(http.StatusConflict, "window_conflict", "existing activation "+conflictID+" is inside the "+"30 minute window"))
+ 		return

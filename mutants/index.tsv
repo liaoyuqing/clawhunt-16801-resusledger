@@ -1,0 +1,32 @@
+M01	G1	internal/triage/triage.go	missing vital field is no longer distinguished from a typed value
+M02	G1	internal/triage/triage.go	next triage version reuses the current maximum version
+M03	G1	internal/triage/triage.go	immutable version overwrite is reported under the wrong error code
+M04	G2	internal/triage/triage.go	duplicate initial clock anchor is reported under the wrong error code
+M05	G2	internal/triage/triage.go	clock correction without a reason is accepted
+M06	G3	internal/triage/triage.go	green-channel window boundary becomes inclusive instead of exclusive
+M07	G3	internal/triage/triage.go	green-channel window only looks forward and accepts an earlier activation
+M08	G3	internal/triage/triage.go	dedupe_key may be reused by a different encounter
+M09	G4	internal/meds/meds.go	prescriber may review the same order (same-actor guard disabled)
+M10	G4	internal/meds/meds.go	co-sign no longer has to differ from the reviewing pharmacist
+M11	G4	internal/meds/meds.go	void without a reason is accepted
+M12	G5	internal/meds/meds.go	per-kilogram dose ceiling is doubled (20 mcg/kg instead of 10)
+M13	G5	internal/meds/meds.go	exact weight*10 dose boundary is rejected
+M14	G5	internal/triage/triage.go	integer vital lower bound is dropped so weight 0 passes validation
+M15	G6	internal/meds/meds.go	any reused idempotency_key is answered as a duplicate without payload comparison
+M16	G6	internal/meds/meds.go	changed weight/payload for the same key is treated as an idempotent replay
+M17	G7	internal/meds/meds.go	outbox fault injection uses a valid topic so the simulated failure does not happen
+M18	G7	internal/core/relay.go	outbox relay selects zero pending rows so nothing is published
+M19	G8	internal/cutover/cutover.go	critical-value sweep escalates at exactly the 15 minute boundary
+M20	G8	internal/cutover/cutover.go	acknowledgement after escalation is accepted
+M21	G8	internal/cutover/cutover.go	late acknowledgement window is widened from 15 to 30 minutes
+M22	G9	internal/cutover/cutover.go	sign-to can skip the required sign-from step
+M23	G9	internal/cutover/cutover.go	receiving signature may reuse the source signer (same-actor guard weakened)
+M24	G9	internal/core/core.go	records may be written to a non-current zone (old-zone read-only check disabled)
+M25	G10	internal/cutover/cutover.go	billing role is also allowed the treatment purpose
+M26	G10	internal/cutover/cutover.go	treatment disclosure stops returning blood type
+M27	G11	internal/core/core.go	audit verification no longer recomputes the event hash
+M28	G11	internal/core/core.go	audit verification no longer detects a gap in the sequence
+M29	G12	internal/cutover/migration.go	patient cursor uses >= so the last migrated key is re-read on resume
+M30	G12	internal/cutover/migration.go	encounter completion is declared when a full batch is returned (<= instead of <)
+M31	G12	internal/cutover/migration.go	cutover proceeds even when per-key reconciliation failed
+M32	G12	internal/cutover/migration.go	cutover leaves super_read_only off so root can still write the legacy tables

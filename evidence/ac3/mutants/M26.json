@@ -1,0 +1,74 @@
+{
+  "label": "mutant-M26",
+  "generated_at": "2026-12-29T13:42:17Z",
+  "total": 1,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G10",
+      "description": "role/purpose minimum disclosure and denial audit",
+      "passed": false,
+      "checks": [
+        {
+          "name": "treatment_full_fields",
+          "ok": false,
+          "detail": "status=200 keys=['allergies', 'dob', 'encounters', 'mrn', 'name', 'patient_id', 'sex']"
+        },
+        {
+          "name": "nurse_treatment_allowed",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "billing_minimal_fields",
+          "ok": true,
+          "detail": "status=200 keys=['dob', 'encounters', 'mrn', 'name', 'patient_id'] enc_keys=[['arrival_ts', 'encounter_id']]"
+        },
+        {
+          "name": "research_deidentified",
+          "ok": true,
+          "detail": "status=200 keys=['age_band', 'encounter_count', 'sex', 'subject_pseudo'] fields={'age_band': '40-64', 'encounter_count': 1, 'sex': 'F', 'subject_pseudo': '557c5de30470f831'}"
+        },
+        {
+          "name": "auditor_minimal_fields",
+          "ok": true,
+          "detail": "status=200 keys=['encounter_count', 'patient_id'] fields={'encounter_count': 1, 'patient_id': 'pat-001'}"
+        },
+        {
+          "name": "billing_cannot_read_clinical",
+          "ok": true,
+          "detail": "status=403 err=forbidden_purpose denied_logged=1"
+        },
+        {
+          "name": "physician_research_purpose_denied",
+          "ok": true,
+          "detail": "status=403 err=forbidden_purpose"
+        },
+        {
+          "name": "researcher_billing_purpose_denied_and_logged",
+          "ok": true,
+          "detail": "status=403 denied=1"
+        },
+        {
+          "name": "missing_purpose_rejected",
+          "ok": true,
+          "detail": "status=422 err=missing_purpose"
+        },
+        {
+          "name": "unauthenticated_rejected",
+          "ok": true,
+          "detail": "status=401 err=unauthenticated"
+        },
+        {
+          "name": "allowed_accesses_logged",
+          "ok": true,
+          "detail": "allowed_rows=5"
+        }
+      ],
+      "check_count": 11,
+      "checks_passed": 10,
+      "error": "",
+      "duration_ms": 1890
+    }
+  ]
+}

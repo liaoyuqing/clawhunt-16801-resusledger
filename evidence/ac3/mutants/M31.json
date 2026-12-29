@@ -1,0 +1,24 @@
+{
+  "label": "mutant-M31",
+  "generated_at": "2026-12-29T13:49:04Z",
+  "total": 1,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G12",
+      "description": "legacy continuation migration, reconcile, cutover",
+      "passed": false,
+      "checks": [
+        {
+          "name": "exception",
+          "ok": false,
+          "detail": "/python3.11/site-packages/pymysql/cursors.py\", line 335, in _query\n    conn.query(q)\n  File \"/usr/local/lib/python3.11/site-packages/pymysql/connections.py\", line 591, in query\n    self._affected_rows = self._read_query_result(unbuffered=unbuffered)\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.11/site-packages/pymysql/connections.py\", line"
+        }
+      ],
+      "check_count": 1,
+      "checks_passed": 0,
+      "error": "OperationalError(1290, 'The MySQL server is running with the --super-read-only option so it cannot execute this statement')",
+      "duration_ms": 589
+    }
+  ]
+}

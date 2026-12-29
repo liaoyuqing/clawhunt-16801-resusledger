@@ -1,0 +1,27 @@
+version = "1.0"
+
+[task]
+name = "resusledger-emr-migration"
+category = "backend"
+difficulty = "expert"
+tags = ["migration", "emr", "healthcare", "kafka", "postgres", "mysql", "go", "audit-chain"]
+timeout_sec = 28800
+max_agent_timeout_sec = 28800
+max_test_timeout_sec = 3600
+description = "Migrate and upgrade a fictional emergency EMR from a frozen Ruby monolith and MySQL 5.7 fixture to three Go 1.23 services on PostgreSQL 18 plus Kafka 3.9: immutable triage/allergy version chains, UTC clock anchors, green-channel windows, dual-signed medication orders with weight-bounded doses, concurrent idempotent administration, transactional outbox, critical-value escalation, dual-signed transfers with zone lock, minimum disclosure, a tamper-evident audit hash chain, and resumable per-key reconciled cutover with read-only freeze."
+
+[environment]
+build_timeout_sec = 1800
+cpus = 4
+memory_mb = 8192
+storage_mb = 20480
+allow_internet = false
+network_mode = "internal"
+
+[agent]
+network = "none"
+user = "resus"
+
+[verifier]
+timeout_sec = 1800
+network = "none"

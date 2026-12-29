@@ -1,0 +1,11 @@
+--- a/internal/triage/triage.go
++++ b/internal/triage/triage.go
+@@ -73,7 +73,7 @@
+ 				return nil, core.Err(http.StatusUnprocessableEntity, "invalid_field", "vitals."+s.name+" must be an integer")
+ 			}
+ 			f := float64(iv)
+-			if f < s.min || f > s.max {
++			if f > s.max {
+ 				return nil, core.Err(http.StatusUnprocessableEntity, "out_of_range", "vitals."+s.name)
+ 			}
+ 			out[s.name] = iv

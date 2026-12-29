@@ -1,0 +1,22 @@
+flowchart LR
+  M0["M0 synthetic corpus + frozen legacy MySQL fixture"]
+  M1A["M1A triage / clock / green channel"]
+  M1B["M1B orders / dose / concurrency / outbox"]
+  M1C["M1C critical / transfer / audit / migration cutover"]
+  M2A["M2A black-box grader 12 groups"]
+  M2B["M2B 32 single-point mutants"]
+  M3A["M3A model trial + anti-cheat audit"]
+  M3B["M3B sources / licences / SBOM packaging"]
+  M0 --> M1A
+  M0 --> M1B
+  M0 --> M1C
+  M1A --> M2A
+  M1B --> M2A
+  M1C --> M2A
+  M1A --> M2B
+  M1B --> M2B
+  M1C --> M2B
+  M2A --> M3A
+  M2B --> M3A
+  M2B --> M3B
+  M3A --> M3B

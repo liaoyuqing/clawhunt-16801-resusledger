@@ -1,0 +1,97 @@
+=== M03 (G1): immutable version overwrite is reported under the wrong error code
+applied M03 to internal/triage/triage.go
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from service.Dockerfile
+#1 transferring dockerfile: 744B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [build 1/4] FROM docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#5 resolve docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db 0.0s done
+#5 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 3.20MB 0.1s done
+#4 DONE 0.1s
+
+#6 [build 2/4] WORKDIR /build
+#6 CACHED
+
+#7 [build 3/4] COPY services/ /build/
+#7 DONE 0.1s
+
+#8 [build 4/4] RUN go build -trimpath -ldflags="-s -w" -o /out/triaged ./cmd/triaged  && go build -trimpath -ldflags="-s -w" -o /out/medsd ./cmd/medsd  && go build -trimpath -ldflags="-s -w" -o /out/cutoverd ./cmd/cutoverd
+#8 DONE 8.6s
+
+#9 [stage-1 2/4] RUN useradd --system --uid 10001 --create-home resus && mkdir -p /app && chown -R resus:resus /app
+#9 CACHED
+
+#10 [stage-1 3/4] COPY --from=build /out/ /app/
+#10 DONE 0.1s
+
+#11 [stage-1 4/4] WORKDIR /app
+#11 DONE 0.1s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 1.0s done
+#12 exporting manifest sha256:a12cf9ea04432abef1d0e4fc1c11b87218c23b61e9f0bac6a8e004bc1a87a5be 0.0s done
+#12 exporting config sha256:f3ced9805579ee11421054ef2b55bafc79c37439f6a82aa2abb2360bceaa805a 0.0s done
+#12 exporting attestation manifest sha256:9468f7a275b4be401dc2f14c033dd8d71ec5ae0c655b9d30adf38321998f4bb2 0.0s done
+#12 exporting manifest list sha256:d79aefe10b2401fc6583f8014f122d56157f50646fdd735586e2815b0f454920 0.0s done
+#12 naming to docker.io/resusledger/services:mut done
+#12 unpacking to docker.io/resusledger/services:mut
+#12 unpacking to docker.io/resusledger/services:mut 0.2s done
+#12 DONE 1.3s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/thbaifpejdovv66s056n7xem4
+ Container resusledger-postgres-1 Running 
+ Container resusledger-mysql-1 Running 
+ Container resusledger-kafka-1 Running 
+ Container resusledger-cutoverd-1 Recreate 
+ Container resusledger-medsd-1 Recreate 
+ Container resusledger-triaged-1 Recreate 
+ Container resusledger-triaged-1 Recreated 
+ Container resusledger-cutoverd-1 Recreated 
+ Container resusledger-medsd-1 Recreated 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-triaged-1 Starting 
+ Container resusledger-cutoverd-1 Starting 
+ Container resusledger-medsd-1 Starting 
+ Container resusledger-triaged-1 Started 
+ Container resusledger-cutoverd-1 Started 
+ Container resusledger-medsd-1 Started 
+ Container resusledger-triaged-1 Waiting 
+ Container resusledger-medsd-1 Waiting 
+ Container resusledger-cutoverd-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-triaged-1 Healthy 
+ Container resusledger-medsd-1 Healthy 
+ Container resusledger-cutoverd-1 Healthy 
+ Container resusledger-grader-run-6a4c4da14bb9 Creating 
+ Container resusledger-grader-run-6a4c4da14bb9 Created 
+G1 FAIL checks=14/16 ms=163
+   FAILED overwrite_rejected: status=409 err=overwrite_allowed
+   FAILED allergy_overwrite_rejected: status=409 err=overwrite_allowed
+RESULT label=mutant-M03 passed=0/1
+ended_at=2026-12-29T13:17:25Z apply_exit=0 build_exit=0 up_exit=0 test_exit=1 status=killed duration_ms=91137

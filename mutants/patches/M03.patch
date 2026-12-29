@@ -1,0 +1,11 @@
+--- a/internal/triage/triage.go
++++ b/internal/triage/triage.go
+@@ -30,7 +30,7 @@
+ }
+ 
+ func overwriteForbidden(w http.ResponseWriter) {
+-	core.Fail(w, core.Err(http.StatusConflict, "overwrite_forbidden", "version chain rows are immutable; append a new version"))
++	core.Fail(w, core.Err(http.StatusConflict, "overwrite_allowed", "version chain rows are immutable; append a new version"))
+ }
+ 
+ func appendOnly(w http.ResponseWriter) {

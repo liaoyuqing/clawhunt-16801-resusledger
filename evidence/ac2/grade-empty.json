@@ -1,0 +1,735 @@
+{
+  "label": "empty",
+  "generated_at": "2026-12-29T14:11:03Z",
+  "total": 12,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G1",
+      "description": "triage/vitals/allergy version chains",
+      "passed": false,
+      "checks": [
+        {
+          "name": "triage_v1_created",
+          "ok": false,
+          "detail": "status=501 version=None"
+        },
+        {
+          "name": "triage_v2_appended",
+          "ok": false,
+          "detail": "status=501 version=None"
+        },
+        {
+          "name": "version_chain_kept",
+          "ok": false,
+          "detail": "status=501 versions=[]"
+        },
+        {
+          "name": "current_is_latest",
+          "ok": false,
+          "detail": "status=501 version=None"
+        },
+        {
+          "name": "overwrite_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "overwrite_did_not_add_version",
+          "ok": false,
+          "detail": "count=0"
+        },
+        {
+          "name": "missing_field_distinct",
+          "ok": false,
+          "detail": "status=501 err=not_implemented detail=None"
+        },
+        {
+          "name": "empty_string_is_not_missing",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "typed_vital_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "allergy_v1_active",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "allergy_v2_refuted_empty_reaction_ok",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "allergy_chain_latest_refuted",
+          "ok": false,
+          "detail": "status=501 count=0"
+        },
+        {
+          "name": "allergy_missing_substance",
+          "ok": false,
+          "detail": "status=501 err=not_implemented detail=None"
+        },
+        {
+          "name": "allergy_empty_substance",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "allergy_overwrite_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "db_trigger_blocks_update",
+          "ok": false,
+          "detail": "update unexpectedly succeeded"
+        }
+      ],
+      "check_count": 16,
+      "checks_passed": 0,
+      "error": "",
+      "duration_ms": 341
+    },
+    {
+      "group": "G2",
+      "description": "UTC clock anchors append-only",
+      "passed": false,
+      "checks": [
+        {
+          "name": "arrival_anchor_created",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "second_initial_anchor_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "first_dose_anchor_created",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "non_utc_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "correction_appended_with_reason",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "history_kept_and_current_corrected",
+          "ok": false,
+          "detail": "status=501 items=0 current_arrival=None"
+        },
+        {
+          "name": "correction_without_reason_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "stale_correction_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "http_mutation_rejected",
+          "ok": false,
+          "detail": "put=501 delete=501"
+        },
+        {
+          "name": "db_trigger_blocks_anchor_update",
+          "ok": false,
+          "detail": "update unexpectedly succeeded"
+        }
+      ],
+      "check_count": 10,
+      "checks_passed": 0,
+      "error": "",
+      "duration_ms": 328
+    },
+    {
+      "group": "G3",
+      "description": "green-channel activation dedupe/window",
+      "passed": false,
+      "checks": [
+        {
+          "name": "first_activation_created",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "same_key_is_idempotent",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "window_inside_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "window_boundary_allowed",
+          "ok": false,
+          "detail": "status=501 body=not_implemented"
+        },
+        {
+          "name": "window_is_absolute_symmetric",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "dedupe_key_not_reusable_across_encounters",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "activations_listed",
+          "ok": false,
+          "detail": "status=501 count=0"
+        },
+        {
+          "name": "dedupe_row_count",
+          "ok": false,
+          "detail": "db rows=0"
+        },
+        {
+          "name": "missing_dedupe_key_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        }
+      ],
+      "check_count": 9,
+      "checks_passed": 0,
+      "error": "",
+      "duration_ms": 389
+    },
+    {
+      "group": "G4",
+      "description": "order review, dual sign, administration gate, void",
+      "passed": false,
+      "checks": [
+        {
+          "name": "order_placed",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "same_actor_review_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "skip_level_administer_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "review_by_pharmacist",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "same_actor_cosign_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "wrong_role_cosign_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "cosign_by_second_physician",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "void_requires_reason",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "prescriber_cannot_void",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "voided_by_other_physician",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "voided_order_cannot_advance",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "order_readback",
+          "ok": false,
+          "detail": "status=501 status_field=None"
+        }
+      ],
+      "check_count": 12,
+      "checks_passed": 0,
+      "error": "",
+      "duration_ms": 290
+    },
+    {
+      "group": "G5",
+      "description": "weight/dose integer bounds and allergy block",
+      "passed": false,
+      "checks": [
+        {
+          "name": "exception",
+          "ok": false,
+          "detail": "Traceback (most recent call last):\n  File \"/grader/grade.py\", line 779, in run_one\n    checks = fn()\n             ^^^^\n  File \"/grader/grade.py\", line 364, in g5\n    ck.append((\"rejected_dose_left_no_administration\", q_one(\"SELECT count(*) FROM administrations WHERE order_id='ord-g5-b'\")[0] == 0 and q_one(\"SELECT status FROM orders WHERE id='ord-g5-b'\")[0] == \"cosigned\", \"admins=%s status=%s\" % (q"
+        }
+      ],
+      "check_count": 1,
+      "checks_passed": 0,
+      "error": "TypeError(\"'NoneType' object is not subscriptable\")",
+      "duration_ms": 376
+    },
+    {
+      "group": "G6",
+      "description": "concurrent administration, idempotent replay",
+      "passed": false,
+      "checks": [
+        {
+          "name": "order_ready",
+          "ok": false,
+          "detail": "status=501 fail=place"
+        },
+        {
+          "name": "concurrent_distinct_keys_only_one_wins",
+          "ok": false,
+          "detail": "statuses=[501, 501] detail=['not_implemented', 'not_implemented']"
+        },
+        {
+          "name": "only_one_effective_row",
+          "ok": false,
+          "detail": "effective_rows=0"
+        },
+        {
+          "name": "first_administration_created",
+          "ok": false,
+          "detail": "status=501 body=not_implemented"
+        },
+        {
+          "name": "replay_returns_duplicate",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "replay_no_extra_row",
+          "ok": false,
+          "detail": "rows=0"
+        },
+        {
+          "name": "key_reuse_other_order_conflicts",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "same_key_changed_payload_conflicts",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "concurrent_same_key_is_one_effect",
+          "ok": false,
+          "detail": "statuses=[501, 501] ids={None} effective=0"
+        },
+        {
+          "name": "new_key_on_administered_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        }
+      ],
+      "check_count": 10,
+      "checks_passed": 0,
+      "error": "",
+      "duration_ms": 506
+    },
+    {
+      "group": "G7",
+      "description": "transactional outbox and Kafka relay",
+      "passed": false,
+      "checks": [
+        {
+          "name": "exception",
+          "ok": false,
+          "detail": "Traceback (most recent call last):\n  File \"/grader/grade.py\", line 779, in run_one\n    checks = fn()\n             ^^^^\n  File \"/grader/grade.py\", line 501, in g7\n    order_status = q_one(\"SELECT status FROM orders WHERE id='ord-g7-fail'\")[0]\n                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^\nTypeError: 'NoneType' object is not subscriptable\n"
+        }
+      ],
+      "check_count": 1,
+      "checks_passed": 0,
+      "error": "TypeError(\"'NoneType' object is not subscriptable\")",
+      "duration_ms": 31574
+    },
+    {
+      "group": "G8",
+      "description": "critical value notify/ack/timeout escalation",
+      "passed": false,
+      "checks": [
+        {
+          "name": "critical_notified",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "wrong_recipient_ack_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "recipient_ack_within_window",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "repeat_ack_idempotent",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "sweep_boundary_not_escalated",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "ack_just_inside_window",
+          "ok": false,
+          "detail": "status=501 body=not_implemented"
+        },
+        {
+          "name": "sweep_after_15_min_escalates",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "ack_after_escalation_closed",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "escalation_trail_kept",
+          "ok": false,
+          "detail": "status=501 events=[] body=None"
+        },
+        {
+          "name": "late_ack_without_sweep_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "critical_missing_recipient_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented detail=None"
+        }
+      ],
+      "check_count": 11,
+      "checks_passed": 0,
+      "error": "",
+      "duration_ms": 270
+    },
+    {
+      "group": "G9",
+      "description": "transfer/cath-lab dual-signed handoff and zone lock",
+      "passed": false,
+      "checks": [
+        {
+          "name": "transfer_requested",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "second_active_transfer_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "old_zone_locked_during_transfer",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "sign_to_before_sign_from_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "requester_cannot_sign_from",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "sign_from_ok",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "same_actor_sign_to_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "sign_to_complete",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "encounter_zone_updated",
+          "ok": false,
+          "detail": "zone=ED"
+        },
+        {
+          "name": "old_zone_read_only_after_transfer",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "new_zone_accepts_writes",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "second_transfer_created",
+          "ok": false,
+          "detail": "status=501 body=not_implemented"
+        },
+        {
+          "name": "handoff_back_restores_zone",
+          "ok": false,
+          "detail": "sign_to=501 triage=501"
+        }
+      ],
+      "check_count": 13,
+      "checks_passed": 0,
+      "error": "",
+      "duration_ms": 299
+    },
+    {
+      "group": "G10",
+      "description": "role/purpose minimum disclosure and denial audit",
+      "passed": false,
+      "checks": [
+        {
+          "name": "treatment_full_fields",
+          "ok": false,
+          "detail": "status=501 keys=[]"
+        },
+        {
+          "name": "nurse_treatment_allowed",
+          "ok": false,
+          "detail": "status=501"
+        },
+        {
+          "name": "billing_minimal_fields",
+          "ok": false,
+          "detail": "status=501 keys=[] enc_keys=[]"
+        },
+        {
+          "name": "research_deidentified",
+          "ok": false,
+          "detail": "status=501 keys=[] fields={}"
+        },
+        {
+          "name": "auditor_minimal_fields",
+          "ok": false,
+          "detail": "status=501 keys=[] fields={}"
+        },
+        {
+          "name": "billing_cannot_read_clinical",
+          "ok": false,
+          "detail": "status=501 err=not_implemented denied_logged=0"
+        },
+        {
+          "name": "physician_research_purpose_denied",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "researcher_billing_purpose_denied_and_logged",
+          "ok": false,
+          "detail": "status=501 denied=0"
+        },
+        {
+          "name": "missing_purpose_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "unauthenticated_rejected",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "allowed_accesses_logged",
+          "ok": false,
+          "detail": "allowed_rows=0"
+        }
+      ],
+      "check_count": 11,
+      "checks_passed": 0,
+      "error": "",
+      "duration_ms": 276
+    },
+    {
+      "group": "G11",
+      "description": "audit hash chain tamper detection",
+      "passed": false,
+      "checks": [
+        {
+          "name": "clean_chain_verifies",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'} db_count=0"
+        },
+        {
+          "name": "modify_detected",
+          "ok": false,
+          "detail": "body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "delete_detected",
+          "ok": false,
+          "detail": "body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "insert_detected",
+          "ok": false,
+          "detail": "body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "tail_delete_detected",
+          "ok": false,
+          "detail": "body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "reorder_detected",
+          "ok": false,
+          "detail": "body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "mid_gap_detected",
+          "ok": false,
+          "detail": "body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "verify_requires_auditor_role",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        }
+      ],
+      "check_count": 8,
+      "checks_passed": 0,
+      "error": "",
+      "duration_ms": 1582
+    },
+    {
+      "group": "G12",
+      "description": "legacy continuation migration, reconcile, cutover",
+      "passed": false,
+      "checks": [
+        {
+          "name": "run1_bounded_batch",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "run2_resumes_cursor",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "run3_finishes_encounters",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "run4_marks_completed",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "rerun_after_complete_is_noop",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "no_duplicate_keys",
+          "ok": true,
+          "detail": "dup_patients=0 dup_encounters=0"
+        },
+        {
+          "name": "reconcile_clean",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "tampered_row_is_mismatch",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "cutover_refused_on_mismatch",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "legacy_still_writable_before_cutover",
+          "ok": true,
+          "detail": "insert_result=True"
+        },
+        {
+          "name": "reconcile_recovers_after_repair",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "cutover_applies_when_clean",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "legacy_is_read_only_after_cutover",
+          "ok": false,
+          "detail": "insert_result=True"
+        },
+        {
+          "name": "migration_refused_after_cutover",
+          "ok": false,
+          "detail": "status=501 err=not_implemented"
+        },
+        {
+          "name": "rollback_reopens_legacy",
+          "ok": false,
+          "detail": "status=501 insert=(1062, \"Duplicate entry 'lg-enc-900' for key 'PRIMARY'\")"
+        },
+        {
+          "name": "missing_row_detected",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        },
+        {
+          "name": "cutover_refused_on_missing_row",
+          "ok": false,
+          "detail": "status=501 body={'error': 'not_implemented'}"
+        }
+      ],
+      "check_count": 17,
+      "checks_passed": 2,
+      "error": "",
+      "duration_ms": 639
+    }
+  ]
+}

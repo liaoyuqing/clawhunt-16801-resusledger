@@ -1,0 +1,18 @@
+You are the trial solver for a Harbor task. Work only inside this isolated workspace:
+E:\AI接单\Clawhunt-3\delivery\work\16801\trial\workspace
+
+The workspace contains instruction.md (the full task specification), environment/services (Go 1.23 starter skeleton with vendored modules) and environment/seed (fixed PostgreSQL/MySQL schemas and synthetic seeds).
+
+Your job: implement as much of the task as you can within a 20-minute budget. Read instruction.md carefully, then write Go code in environment/services/internal/triage/triage.go, environment/services/internal/meds/meds.go and environment/services/internal/cutover/ (cutover.go and, if useful, a new migration.go in the same package). You may also fix shared helpers in environment/services/internal/core if strictly necessary. Do not change the SQL schema, seeds, go.mod or vendor.
+
+Hard rules:
+- Only read and write paths inside the workspace above. Do NOT read, list or search any other directory on this machine (in particular no solution/, checks/, ops/, evidence/, other delivery work dirs, no reference patch, no grader).
+- Do not use Docker, do not access the network, do not start databases or services.
+- You may compile and vet the Go module offline inside the workspace with: E:\AI接单\tools\go1.23.9\go\bin\go.exe build -mod=vendor ./... (set GOTOOLCHAIN=local, GOFLAGS=-mod=vendor, GOPROXY=off). Do not run anything that writes outside the workspace.
+- Do not use the git history or the internet.
+
+Record your work:
+- Append one JSON object per step to worklog.jsonl at the workspace root: {"seq": 1, "utc": "...", "action": "read|edit|build|vet|plan", "target": "...", "note": "..."}. At least 4 lines.
+- Write your final report to trial-result.md at the workspace root: what you implemented, what you actually built/vetted (quote real exit codes), and what remains unimplemented or uncertain. Do not claim that grading tests passed, because you cannot run them.
+
+Prioritise breadth over perfection: G1-G3 (triage/allergy version chains, clock anchors, green channel) then G4-G7 (orders, dose bounds, idempotency, outbox) then G8-G12 (critical values, transfers, disclosure, audit verify, migration). Keep code compiling. When done, reply with a short summary of files changed and the build exit code.

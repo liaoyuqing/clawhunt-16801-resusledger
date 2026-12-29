@@ -1,0 +1,95 @@
+=== M01 (G1): missing vital field is no longer distinguished from a typed value
+applied M01 to internal/triage/triage.go
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from service.Dockerfile
+#1 transferring dockerfile:
+#1 transferring dockerfile: 744B 0.0s done
+#1 DONE 0.2s
+
+#2 [internal] load metadata for docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.1s
+
+#4 [build 1/4] FROM docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#4 resolve docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db 0.0s done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 3.20MB 0.1s done
+#5 DONE 0.2s
+
+#6 [build 2/4] WORKDIR /build
+#6 CACHED
+
+#7 [build 3/4] COPY services/ /build/
+#7 DONE 0.2s
+
+#8 [build 4/4] RUN go build -trimpath -ldflags="-s -w" -o /out/triaged ./cmd/triaged  && go build -trimpath -ldflags="-s -w" -o /out/medsd ./cmd/medsd  && go build -trimpath -ldflags="-s -w" -o /out/cutoverd ./cmd/cutoverd
+#8 DONE 13.6s
+
+#9 [stage-1 2/4] RUN useradd --system --uid 10001 --create-home resus && mkdir -p /app && chown -R resus:resus /app
+#9 CACHED
+
+#10 [stage-1 3/4] COPY --from=build /out/ /app/
+#10 DONE 0.2s
+
+#11 [stage-1 4/4] WORKDIR /app
+#11 DONE 0.1s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 1.8s done
+#12 exporting manifest sha256:3d688292a4980a47ac6d999a66cd4cddf51dbf3e75a99cf676aa442ca6d13ab8 0.0s done
+#12 exporting config sha256:1dd116bdde1e37cd8e62e9a59575435a9b4d527785120d3adb446b76432726cf 0.0s done
+#12 exporting attestation manifest sha256:ad55cbb152519c366b223918cb247d589b927965d24bc0d325d0ae439940a1e5 0.0s done
+#12 exporting manifest list sha256:78cf1df2b9acda1f9df8945c4b01291223386f6566122fc0707325cee9ae03cd
+#12 exporting manifest list sha256:78cf1df2b9acda1f9df8945c4b01291223386f6566122fc0707325cee9ae03cd 0.0s done
+#12 naming to docker.io/resusledger/services:mut done
+#12 unpacking to docker.io/resusledger/services:mut
+#12 unpacking to docker.io/resusledger/services:mut 0.3s done
+#12 DONE 2.3s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/rqwxnlynoe8lkztylkkdchaj2
+ Container resusledger-postgres-1 Running 
+ Container resusledger-mysql-1 Running 
+ Container resusledger-kafka-1 Running 
+ Container resusledger-cutoverd-1 Recreate 
+ Container resusledger-medsd-1 Recreate 
+ Container resusledger-triaged-1 Recreate 
+ Container resusledger-triaged-1 Recreated 
+ Container resusledger-medsd-1 Recreated 
+ Container resusledger-cutoverd-1 Recreated 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-triaged-1 Starting 
+ Container resusledger-medsd-1 Starting 
+ Container resusledger-cutoverd-1 Starting 
+ Container resusledger-triaged-1 Started 
+ Container resusledger-medsd-1 Started 
+ Container resusledger-cutoverd-1 Started 
+ Container resusledger-medsd-1 Waiting 
+ Container resusledger-cutoverd-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-triaged-1 Waiting 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-medsd-1 Healthy 
+ Container resusledger-triaged-1 Healthy 
+ Container resusledger-cutoverd-1 Healthy 
+ Container resusledger-grader-run-2ade303c0ab8 Creating 
+ Container resusledger-grader-run-2ade303c0ab8 Created 
+G1 FAIL checks=15/16 ms=278
+   FAILED missing_field_distinct: status=422 err=invalid_field detail=vitals.weight_kg must be an integer
+RESULT label=mutant-M01 passed=0/1
+ended_at=2026-12-29T13:15:14Z apply_exit=0 build_exit=0 up_exit=0 test_exit=1 status=killed duration_ms=80757

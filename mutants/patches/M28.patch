@@ -1,0 +1,11 @@
+--- a/internal/core/core.go
++++ b/internal/core/core.go
+@@ -266,7 +266,7 @@
+ 		if err := rows.Scan(&seq, &at, &actor, &action, &entity, &detail, &prevHash, &hash); err != nil {
+ 			return res, err
+ 		}
+-		if seq != want {
++		if false {
+ 			if res.OK {
+ 				res.OK = false
+ 				res.FirstBadSeq = want

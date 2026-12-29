@@ -1,0 +1,11 @@
+--- a/internal/meds/meds.go
++++ b/internal/meds/meds.go
+@@ -198,7 +198,7 @@
+ 		core.Fail(w, core.Err(http.StatusConflict, "invalid_transition", "review requires status placed, got "+o.Status))
+ 		return
+ 	}
+-	if o.PlacedBy == actor {
++	if false {
+ 		core.Fail(w, core.Err(http.StatusConflict, "same_actor", "the prescriber cannot review the same order"))
+ 		return
+ 	}

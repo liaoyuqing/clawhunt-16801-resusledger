@@ -1,0 +1,11 @@
+--- a/internal/cutover/cutover.go
++++ b/internal/cutover/cutover.go
+@@ -327,7 +327,7 @@
+ 		core.Fail(w, core.Err(http.StatusUnprocessableEntity, "ack_before_notify", "ack time precedes notification"))
+ 		return
+ 	}
+-	if at.Sub(row.CreatedAt) > 15*time.Minute {
++	if at.Sub(row.CreatedAt) > 30*time.Minute {
+ 		core.Fail(w, core.Err(http.StatusConflict, "ack_window_expired", "acknowledgement window has expired"))
+ 		return
+ 	}

@@ -1,0 +1,11 @@
+--- a/internal/meds/meds.go
++++ b/internal/meds/meds.go
+@@ -446,7 +446,7 @@
+ 		core.Fail(w, core.Err(http.StatusConflict, "invalid_transition", "administer requires status cosigned, got "+o.Status))
+ 		return
+ 	}
+-	if o.DoseMCG > kg*10 {
++	if o.DoseMCG > kg*20 {
+ 		core.Fail(w, core.Err(http.StatusUnprocessableEntity, "dose_exceeds_limit", "dose exceeds 10 micrograms per kilogram"))
+ 		return
+ 	}

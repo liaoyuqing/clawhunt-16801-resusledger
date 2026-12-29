@@ -1,0 +1,12 @@
+{
+  "total": 32,
+  "valid": 32,
+  "killed": 32,
+  "survived": 0,
+  "timeout": 0,
+  "invalid": 0,
+  "survivors": [],
+  "invalid_ids": [],
+  "timeouts": [],
+  "ok": true
+}

@@ -1,0 +1,199 @@
+{
+  "generated_at": "2026-12-29T14:15:55Z",
+  "format": "resusledger-sbom-1",
+  "first_party": [
+    {
+      "name": "ResusLedger Harbor task (instruction, legacy Ruby snapshot, Go skeleton/reference, grader, mutants, plan, evidence)",
+      "license": "Apache-2.0",
+      "origin": "written for this task",
+      "ai_training_allowed": true
+    }
+  ],
+  "components": [
+    {
+      "name": "Go toolchain 1.23.9 (build-time)",
+      "version": "1.23.9",
+      "license": "BSD-3-Clause",
+      "source": "https://go.dev/dl/",
+      "kind": "container",
+      "modified": false,
+      "role": "Builds the three service binaries; pinned base image golang:1.23-bookworm"
+    },
+    {
+      "name": "PostgreSQL 18 (server container)",
+      "version": "18",
+      "license": "PostgreSQL License",
+      "source": "https://www.postgresql.org/",
+      "kind": "container",
+      "modified": false,
+      "role": "Target database; image postgres:18-alpine pinned by digest"
+    },
+    {
+      "name": "MySQL 5.7 (legacy server container)",
+      "version": "5.7",
+      "license": "GPLv2",
+      "source": "https://dev.mysql.com/doc/refman/5.7/en/",
+      "kind": "container",
+      "modified": false,
+      "role": "Frozen legacy source fixture; image mysql:5.7 pinned by digest, used as an unmodified separate container"
+    },
+    {
+      "name": "Apache Kafka 3.9 (broker container)",
+      "version": "3.9",
+      "license": "Apache-2.0",
+      "source": "https://kafka.apache.org/",
+      "kind": "container",
+      "modified": false,
+      "role": "Event backbone; image kithbloom/kafka39:1.0.0 (KRaft, single node)"
+    },
+    {
+      "name": "Python 3.11 (grader container)",
+      "version": "3.11",
+      "license": "PSF-2.0",
+      "source": "https://www.python.org/",
+      "kind": "container",
+      "modified": false,
+      "role": "Grader runtime; image python:3.11-slim pinned by digest"
+    },
+    {
+      "name": "pg8000",
+      "version": "1.31.8",
+      "license": "BSD-3-Clause",
+      "source": "https://pypi.org/project/pg8000/",
+      "kind": "python-wheel",
+      "modified": false,
+      "role": "Grader PostgreSQL driver (vendored wheel)"
+    },
+    {
+      "name": "PyMySQL",
+      "version": "1.2.4",
+      "license": "MIT",
+      "source": "https://pypi.org/project/PyMySQL/",
+      "kind": "python-wheel",
+      "modified": false,
+      "role": "Grader MySQL driver (vendored wheel)"
+    },
+    {
+      "name": "kafka-python",
+      "version": "3.0.13",
+      "license": "Apache-2.0",
+      "source": "https://pypi.org/project/kafka-python/",
+      "kind": "python-wheel",
+      "modified": false,
+      "role": "Grader Kafka consumer (vendored wheel)"
+    },
+    {
+      "name": "asn1crypto",
+      "version": "1.5.1",
+      "license": "MIT",
+      "source": "https://pypi.org/project/asn1crypto/",
+      "kind": "python-wheel",
+      "modified": false,
+      "role": "pg8000 dependency (vendored wheel)"
+    },
+    {
+      "name": "scramp",
+      "version": "1.5.0",
+      "license": "BSD-3-Clause",
+      "source": "https://pypi.org/project/scramp/",
+      "kind": "python-wheel",
+      "modified": false,
+      "role": "pg8000 dependency (vendored wheel)"
+    },
+    {
+      "name": "python-dateutil",
+      "version": "4.0.0",
+      "license": "Apache-2.0",
+      "source": "https://pypi.org/project/python-dateutil/",
+      "kind": "python-wheel",
+      "modified": false,
+      "role": "pg8000 dependency (vendored wheel)"
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.6",
+      "license": "Apache-2.0",
+      "source": "https://pypi.org/project/tzdata/",
+      "kind": "python-wheel",
+      "modified": false,
+      "role": "kafka-python dependency (vendored wheel)"
+    },
+    {
+      "name": "Ruby 3.2 language reference (frozen legacy source only)",
+      "version": "3.2",
+      "license": "Ruby License / BSD-2-Clause",
+      "source": "https://www.ruby-lang.org/en/about/license.txt",
+      "kind": "source-only",
+      "modified": false,
+      "role": "environment/legacy/*.rb is a frozen behavioural reference written in Ruby; no Ruby runtime or gem is shipped or required at run time"
+    },
+    {
+      "name": "Debian bookworm base packages",
+      "version": "12",
+      "license": "various (Debian DFSG)",
+      "source": "https://www.debian.org/legal/licenses/",
+      "kind": "container",
+      "modified": false,
+      "role": "Base of the pinned Go and Python images; unmodified"
+    },
+    {
+      "name": "filippo.io/edwards25519",
+      "version": "v1.1.0",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/FiloSottile/edwards25519",
+      "kind": "go-module",
+      "modified": false,
+      "role": "vendored Go module (go mod vendor)"
+    },
+    {
+      "name": "github.com/go-sql-driver/mysql",
+      "version": "v1.8.1",
+      "license": "MPL-2.0",
+      "source": "https://github.com/go-sql-driver/mysql",
+      "kind": "go-module",
+      "modified": false,
+      "role": "vendored Go module (go mod vendor)"
+    },
+    {
+      "name": "github.com/klauspost/compress",
+      "version": "v1.15.9",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/klauspost/compress",
+      "kind": "go-module",
+      "modified": false,
+      "role": "vendored Go module (go mod vendor)"
+    },
+    {
+      "name": "github.com/lib/pq",
+      "version": "v1.10.9",
+      "license": "MIT",
+      "source": "https://github.com/lib/pq",
+      "kind": "go-module",
+      "modified": false,
+      "role": "vendored Go module (go mod vendor)"
+    },
+    {
+      "name": "github.com/pierrec/lz4/v4",
+      "version": "v4.1.15",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/pierrec/lz4",
+      "kind": "go-module",
+      "modified": false,
+      "role": "vendored Go module (go mod vendor)"
+    },
+    {
+      "name": "github.com/segmentio/kafka-go",
+      "version": "v0.4.47",
+      "license": "MIT",
+      "source": "https://github.com/segmentio/kafka-go",
+      "kind": "go-module",
+      "modified": false,
+      "role": "vendored Go module (go mod vendor)"
+    }
+  ],
+  "notes": [
+    "All patient/encounter/allergy/legacy rows are synthetic and generated for this task; there is no real PHI, production data, credential or personal information.",
+    "Third-party components are unmodified; container images are pinned by tag or digest in environment/compose.yaml and the Dockerfiles.",
+    "Ruby source under environment/legacy is a frozen behavioural reference and is not executed; the MySQL 5.7 fixture is the frozen source of truth."
+  ]
+}

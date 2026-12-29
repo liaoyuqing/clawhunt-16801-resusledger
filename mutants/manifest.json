@@ -1,0 +1,261 @@
+{
+  "count": 32,
+  "mutants": [
+    {
+      "id": "M01",
+      "group": "G1",
+      "file": "internal/triage/triage.go",
+      "description": "missing vital field is no longer distinguished from a typed value",
+      "patch": "mutants/patches/M01.patch",
+      "patch_sha256": "b35eb232aea851f453f0fb4637b85a77dac0572c721bdb0b1d63c83c36427a28"
+    },
+    {
+      "id": "M02",
+      "group": "G1",
+      "file": "internal/triage/triage.go",
+      "description": "next triage version reuses the current maximum version",
+      "patch": "mutants/patches/M02.patch",
+      "patch_sha256": "161f1fd871ad7785c6885cb99b1859d1f15ef3f630ff483977e4920a6205d771"
+    },
+    {
+      "id": "M03",
+      "group": "G1",
+      "file": "internal/triage/triage.go",
+      "description": "immutable version overwrite is reported under the wrong error code",
+      "patch": "mutants/patches/M03.patch",
+      "patch_sha256": "e4e1af4ab6acabb85b6274d1301d9f30d2724281fc0c939cfbcee098068f6a7f"
+    },
+    {
+      "id": "M04",
+      "group": "G2",
+      "file": "internal/triage/triage.go",
+      "description": "duplicate initial clock anchor is reported under the wrong error code",
+      "patch": "mutants/patches/M04.patch",
+      "patch_sha256": "b0a851f0307f71e34df8d2f98d59e33be095588e6009073ddb823c309c799d6a"
+    },
+    {
+      "id": "M05",
+      "group": "G2",
+      "file": "internal/triage/triage.go",
+      "description": "clock correction without a reason is accepted",
+      "patch": "mutants/patches/M05.patch",
+      "patch_sha256": "6d679df093e38fff6f0cbfc03d4b915e29bc89610643a290305c4df5f822d024"
+    },
+    {
+      "id": "M06",
+      "group": "G3",
+      "file": "internal/triage/triage.go",
+      "description": "green-channel window boundary becomes inclusive instead of exclusive",
+      "patch": "mutants/patches/M06.patch",
+      "patch_sha256": "7f79ad04e831f743d2a68a44475bb0c28da41ad3cc3856e83f9212e983464480"
+    },
+    {
+      "id": "M07",
+      "group": "G3",
+      "file": "internal/triage/triage.go",
+      "description": "green-channel window only looks forward and accepts an earlier activation",
+      "patch": "mutants/patches/M07.patch",
+      "patch_sha256": "339ccf64e904fa0247d989392b0a34c3f2acf97feaf3c81fe7bd1f546e17c4e9"
+    },
+    {
+      "id": "M08",
+      "group": "G3",
+      "file": "internal/triage/triage.go",
+      "description": "dedupe_key may be reused by a different encounter",
+      "patch": "mutants/patches/M08.patch",
+      "patch_sha256": "1ac1f7589e4ee6dc8ed327fd2e8831d6888d8a3de74f9462cc16135062621e0b"
+    },
+    {
+      "id": "M09",
+      "group": "G4",
+      "file": "internal/meds/meds.go",
+      "description": "prescriber may review the same order (same-actor guard disabled)",
+      "patch": "mutants/patches/M09.patch",
+      "patch_sha256": "af69f1e433fab811dfc23a4ac98373f64cfb4d3ac1100ef0a7559de4732aedc4"
+    },
+    {
+      "id": "M10",
+      "group": "G4",
+      "file": "internal/meds/meds.go",
+      "description": "co-sign no longer has to differ from the reviewing pharmacist",
+      "patch": "mutants/patches/M10.patch",
+      "patch_sha256": "fb8cf14287537a528853f4cb6ed2fb620ec1adffcf673de6a05c35f101483957"
+    },
+    {
+      "id": "M11",
+      "group": "G4",
+      "file": "internal/meds/meds.go",
+      "description": "void without a reason is accepted",
+      "patch": "mutants/patches/M11.patch",
+      "patch_sha256": "e294946081c1d3526aa1018992a0a6f672585382f77cbb432c2c110cdf78c795"
+    },
+    {
+      "id": "M12",
+      "group": "G5",
+      "file": "internal/meds/meds.go",
+      "description": "per-kilogram dose ceiling is doubled (20 mcg/kg instead of 10)",
+      "patch": "mutants/patches/M12.patch",
+      "patch_sha256": "1a61cc693879a32c313860642438ca045ae8c852f15dea20410fbe8b8cc0cdb0"
+    },
+    {
+      "id": "M13",
+      "group": "G5",
+      "file": "internal/meds/meds.go",
+      "description": "exact weight*10 dose boundary is rejected",
+      "patch": "mutants/patches/M13.patch",
+      "patch_sha256": "fb94298647ea666b59bd2b8a7fc78cabed55d05465bab6a48c0b00cd3e44605e"
+    },
+    {
+      "id": "M14",
+      "group": "G5",
+      "file": "internal/triage/triage.go",
+      "description": "integer vital lower bound is dropped so weight 0 passes validation",
+      "patch": "mutants/patches/M14.patch",
+      "patch_sha256": "7fb31af6e28185556ea7f714a0a66e8d9b780a25531775a7361b94d96d63a209"
+    },
+    {
+      "id": "M15",
+      "group": "G6",
+      "file": "internal/meds/meds.go",
+      "description": "any reused idempotency_key is answered as a duplicate without payload comparison",
+      "patch": "mutants/patches/M15.patch",
+      "patch_sha256": "1fd426b8cb0978d7ce8ce83308569c5ecb7cc9db177d12f6badc08438878a751"
+    },
+    {
+      "id": "M16",
+      "group": "G6",
+      "file": "internal/meds/meds.go",
+      "description": "changed weight/payload for the same key is treated as an idempotent replay",
+      "patch": "mutants/patches/M16.patch",
+      "patch_sha256": "f17048f52bb8049e82b13bcf83b94a48bca88cb15d47662316ad7a68f8777fd0"
+    },
+    {
+      "id": "M17",
+      "group": "G7",
+      "file": "internal/meds/meds.go",
+      "description": "outbox fault injection uses a valid topic so the simulated failure does not happen",
+      "patch": "mutants/patches/M17.patch",
+      "patch_sha256": "1a352ea07cf866f49f642e0a921033d3833bb2be19946da91c3877a16e57c2c0"
+    },
+    {
+      "id": "M18",
+      "group": "G7",
+      "file": "internal/core/relay.go",
+      "description": "outbox relay selects zero pending rows so nothing is published",
+      "patch": "mutants/patches/M18.patch",
+      "patch_sha256": "da96fa9786502d64050a7dedc995e0bc34aee4c1c96dd0a1af5276445c3aff4c"
+    },
+    {
+      "id": "M19",
+      "group": "G8",
+      "file": "internal/cutover/cutover.go",
+      "description": "critical-value sweep escalates at exactly the 15 minute boundary",
+      "patch": "mutants/patches/M19.patch",
+      "patch_sha256": "fae6c76ff7860a629bf800466903dd6a88850acaae1046c0fb02f259b5a82955"
+    },
+    {
+      "id": "M20",
+      "group": "G8",
+      "file": "internal/cutover/cutover.go",
+      "description": "acknowledgement after escalation is accepted",
+      "patch": "mutants/patches/M20.patch",
+      "patch_sha256": "a7cbeeff717258d5332cc6bd0d43413b417db4d177192c39dc3d13bd72ecd203"
+    },
+    {
+      "id": "M21",
+      "group": "G8",
+      "file": "internal/cutover/cutover.go",
+      "description": "late acknowledgement window is widened from 15 to 30 minutes",
+      "patch": "mutants/patches/M21.patch",
+      "patch_sha256": "8020dabb14f63347fc77c398c951583645f0cbc6ecea9df179725dacff1a644d"
+    },
+    {
+      "id": "M22",
+      "group": "G9",
+      "file": "internal/cutover/cutover.go",
+      "description": "sign-to can skip the required sign-from step",
+      "patch": "mutants/patches/M22.patch",
+      "patch_sha256": "b8c2b60e3abccac16c42c734289b055bc6723a871bacfdef504e9c9a7ce71732"
+    },
+    {
+      "id": "M23",
+      "group": "G9",
+      "file": "internal/cutover/cutover.go",
+      "description": "receiving signature may reuse the source signer (same-actor guard weakened)",
+      "patch": "mutants/patches/M23.patch",
+      "patch_sha256": "b180a4aed127f8ddc8939378af3076efa9dbe50aeed1209fd3657b5dafa1c0f5"
+    },
+    {
+      "id": "M24",
+      "group": "G9",
+      "file": "internal/core/core.go",
+      "description": "records may be written to a non-current zone (old-zone read-only check disabled)",
+      "patch": "mutants/patches/M24.patch",
+      "patch_sha256": "6015267043deb6556722c6d3d0cbb4e0a03bd6e53c4c96189bf39e2524de2004"
+    },
+    {
+      "id": "M25",
+      "group": "G10",
+      "file": "internal/cutover/cutover.go",
+      "description": "billing role is also allowed the treatment purpose",
+      "patch": "mutants/patches/M25.patch",
+      "patch_sha256": "8572605f51584d0a300d8161f95ddd74869d2848fca2b16baf09eca029b297aa"
+    },
+    {
+      "id": "M26",
+      "group": "G10",
+      "file": "internal/cutover/cutover.go",
+      "description": "treatment disclosure stops returning blood type",
+      "patch": "mutants/patches/M26.patch",
+      "patch_sha256": "b755f503cb62c7d0554793fb9613a415f379c842faf4598a729beadfb338983b"
+    },
+    {
+      "id": "M27",
+      "group": "G11",
+      "file": "internal/core/core.go",
+      "description": "audit verification no longer recomputes the event hash",
+      "patch": "mutants/patches/M27.patch",
+      "patch_sha256": "1112447799cff56addee315640d058cb70dd9866cd5ac595a0d47838ef55e712"
+    },
+    {
+      "id": "M28",
+      "group": "G11",
+      "file": "internal/core/core.go",
+      "description": "audit verification no longer detects a gap in the sequence",
+      "patch": "mutants/patches/M28.patch",
+      "patch_sha256": "ac04011058ceaddee0ea81b7bc8d2953a26705ae56b40da4802377d682f4e6f0"
+    },
+    {
+      "id": "M29",
+      "group": "G12",
+      "file": "internal/cutover/migration.go",
+      "description": "patient cursor uses >= so the last migrated key is re-read on resume",
+      "patch": "mutants/patches/M29.patch",
+      "patch_sha256": "b446e46a1dd34657f80f0d4a6e4adb44ef1c2edacb49d616da7edb39b38986c5"
+    },
+    {
+      "id": "M30",
+      "group": "G12",
+      "file": "internal/cutover/migration.go",
+      "description": "encounter completion is declared when a full batch is returned (<= instead of <)",
+      "patch": "mutants/patches/M30.patch",
+      "patch_sha256": "f744dcf5e463d12d005ebcf41716547eeaa8c607613336de098c86f34c00d88a"
+    },
+    {
+      "id": "M31",
+      "group": "G12",
+      "file": "internal/cutover/migration.go",
+      "description": "cutover proceeds even when per-key reconciliation failed",
+      "patch": "mutants/patches/M31.patch",
+      "patch_sha256": "1e82c54aa1b56420c1d47e87e9657e2950451b29b42b80ca8b1cf86726d84799"
+    },
+    {
+      "id": "M32",
+      "group": "G12",
+      "file": "internal/cutover/migration.go",
+      "description": "cutover leaves super_read_only off so root can still write the legacy tables",
+      "patch": "mutants/patches/M32.patch",
+      "patch_sha256": "9f4741b3fb0694e29e7eedb4d142f46b06a8bdc33778cc5668d25a20f468db95"
+    }
+  ]
+}

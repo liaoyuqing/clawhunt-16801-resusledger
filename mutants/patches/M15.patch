@@ -1,0 +1,11 @@
+--- a/internal/meds/meds.go
++++ b/internal/meds/meds.go
+@@ -423,7 +423,7 @@
+ 	payloadHash := core.SHA256Hex(core.MustJSON(map[string]any{"order_id": o.ID, "dose_mcg": o.DoseMCG, "weight_kg": kg, "order_hash": o.PayloadHash}))
+ 	existing, err := scanAdmin(tx.QueryRow("SELECT "+adminCols+" FROM administrations WHERE idempotency_key=$1", key))
+ 	if err == nil {
+-		if existing.OrderID == o.ID && existing.PayloadHash == payloadHash {
++		if true {
+ 			if err := tx.Commit(); err != nil {
+ 				core.Fail(w, err)
+ 				return

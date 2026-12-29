@@ -1,0 +1,64 @@
+{
+  "label": "mutant-M17",
+  "generated_at": "2026-12-29T13:32:17Z",
+  "total": 1,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G7",
+      "description": "transactional outbox and Kafka relay",
+      "passed": false,
+      "checks": [
+        {
+          "name": "administration_committed",
+          "ok": true,
+          "detail": "status=201 body=None"
+        },
+        {
+          "name": "outbox_row_in_same_tx",
+          "ok": true,
+          "detail": "outbox_rows=1"
+        },
+        {
+          "name": "outbox_relay_published",
+          "ok": true,
+          "detail": "published=True"
+        },
+        {
+          "name": "kafka_event_consumed",
+          "ok": true,
+          "detail": "{\"at\": \"2026-12-29T12:07:27.491830097Z\", \"event\": \"order.administered\", \"dose_mcg\": 100, \"nurse_id\": \"n-1\", \"order_id\": \"ord-g7-ok\", \"weight_kg\": 70, \"encounter_id\": \"enc-001\"}"
+        },
+        {
+          "name": "outbox_failure_returns_503",
+          "ok": false,
+          "detail": "status=201 err=None"
+        },
+        {
+          "name": "failure_rolled_back_administration",
+          "ok": false,
+          "detail": "admin_rows=1 order_status=administered"
+        },
+        {
+          "name": "failure_left_no_outbox_row",
+          "ok": false,
+          "detail": "outbox_before=1 after=2"
+        },
+        {
+          "name": "audit_chain_clean_after_failure",
+          "ok": true,
+          "detail": "status=200 body={'ok': True, 'count': 10, 'first_bad_seq': 0, 'reason': ''}"
+        },
+        {
+          "name": "retry_with_same_key_succeeds",
+          "ok": false,
+          "detail": "status=200 body=None"
+        }
+      ],
+      "check_count": 9,
+      "checks_passed": 5,
+      "error": "",
+      "duration_ms": 2179
+    }
+  ]
+}

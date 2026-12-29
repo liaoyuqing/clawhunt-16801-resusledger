@@ -1,0 +1,15 @@
+ResusLedger Harbor task
+Copyright (c) 2026 ResusLedger Task Authors
+
+This repository is an original work written for this task and licensed under the Apache License, Version 2.0
+(see LICENSE). The story, organisation, patients, encounters, legacy database fixture, schemas, seeds,
+services, tests, mutants, plans and documentation are synthetic and were authored for this task.
+
+No real patient, clinician, hospital, medical record, production database, credential or personal
+information is contained in this repository. The legacy Ruby files under environment/legacy are a frozen
+behavioural reference and are not executed. Third-party components are unmodified and listed in
+THIRD_PARTY.md and docs/sbom.json.
+
+AI model training and evaluation: the first-party material in this repository may be used, copied, modified
+and redistributed for AI model training, evaluation and benchmark creation, including processing and
+re-writing, under the Apache License 2.0. Third-party components remain under their own licences.

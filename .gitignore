@@ -1,0 +1,7 @@
+.git/
+__pycache__/
+*.pyc
+*.exe
+_dev/
+node_modules/
+*.log.tmp

@@ -1,0 +1,69 @@
+{
+  "label": "mutant-M04",
+  "generated_at": "2026-12-29T13:18:07Z",
+  "total": 1,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G2",
+      "description": "UTC clock anchors append-only",
+      "passed": false,
+      "checks": [
+        {
+          "name": "arrival_anchor_created",
+          "ok": true,
+          "detail": "status=201 body={'id': 'clk-d520d4b3e63e2642', 'encounter_id': 'enc-001', 'kind': 'arrival', 'ts': '2026-01-04T09:00:00Z', 'seq': 1, 'supersedes': None, 'author_id': 'tn-1', 'reason': '', 'created_at': '2026-12-29T13:18:07.98251Z'}"
+        },
+        {
+          "name": "second_initial_anchor_rejected",
+          "ok": false,
+          "detail": "status=409 err=anchor_dup"
+        },
+        {
+          "name": "first_dose_anchor_created",
+          "ok": true,
+          "detail": "status=201 body={'id': 'clk-7840fc9f9877e0c4', 'encounter_id': 'enc-001', 'kind': 'first_dose', 'ts': '2026-01-04T09:10:00Z', 'seq': 1, 'supersedes': None, 'author_id': 'tn-1', 'reason': '', 'created_at': '2026-12-29T13:18:07.998644Z'}"
+        },
+        {
+          "name": "non_utc_rejected",
+          "ok": true,
+          "detail": "status=422 err=non_utc_timestamp"
+        },
+        {
+          "name": "correction_appended_with_reason",
+          "ok": true,
+          "detail": "status=201 body={'id': 'clk-8a15ce52dc97b8d4', 'encounter_id': 'enc-001', 'kind': 'arrival', 'ts': '2026-01-04T08:55:00Z', 'seq': 2, 'supersedes': 'clk-d520d4b3e63e2642', 'author_id': 'tn-1', 'reason': 'clock synced to source system', 'created_at': '2026-12-29T13:18:08.008044Z'}"
+        },
+        {
+          "name": "history_kept_and_current_corrected",
+          "ok": true,
+          "detail": "status=200 items=3 current_arrival=2026-01-04T08:55:00Z"
+        },
+        {
+          "name": "correction_without_reason_rejected",
+          "ok": true,
+          "detail": "status=422 err=reason_required"
+        },
+        {
+          "name": "stale_correction_rejected",
+          "ok": true,
+          "detail": "status=409 err=stale_correction"
+        },
+        {
+          "name": "http_mutation_rejected",
+          "ok": true,
+          "detail": "put=409 delete=409"
+        },
+        {
+          "name": "db_trigger_blocks_anchor_update",
+          "ok": true,
+          "detail": "{'S': 'ERROR', 'V': 'ERROR', 'C': 'P0001', 'M': 'append_only table clock_anchors: UPDATE is forbidden', 'W': 'PL/pgSQL f"
+        }
+      ],
+      "check_count": 10,
+      "checks_passed": 9,
+      "error": "",
+      "duration_ms": 139
+    }
+  ]
+}

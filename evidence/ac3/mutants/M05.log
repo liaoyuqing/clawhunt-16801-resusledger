@@ -1,0 +1,97 @@
+=== M05 (G2): clock correction without a reason is accepted
+applied M05 to internal/triage/triage.go
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from service.Dockerfile
+#1 transferring dockerfile: 744B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [build 1/4] FROM docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#5 resolve docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db 0.0s done
+#5 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 3.20MB 0.1s done
+#4 DONE 0.1s
+
+#6 [build 2/4] WORKDIR /build
+#6 CACHED
+
+#7 [build 3/4] COPY services/ /build/
+#7 DONE 0.1s
+
+#8 [build 4/4] RUN go build -trimpath -ldflags="-s -w" -o /out/triaged ./cmd/triaged  && go build -trimpath -ldflags="-s -w" -o /out/medsd ./cmd/medsd  && go build -trimpath -ldflags="-s -w" -o /out/cutoverd ./cmd/cutoverd
+#8 DONE 9.3s
+
+#9 [stage-1 2/4] RUN useradd --system --uid 10001 --create-home resus && mkdir -p /app && chown -R resus:resus /app
+#9 CACHED
+
+#10 [stage-1 3/4] COPY --from=build /out/ /app/
+#10 DONE 0.1s
+
+#11 [stage-1 4/4] WORKDIR /app
+#11 DONE 0.1s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 1.5s done
+#12 exporting manifest sha256:a9fc83aa357172ff98043a33232e29c1ffdf13a18691229d1d583074699f0f8a 0.0s done
+#12 exporting config sha256:c06d192f529e25486cc5310c16e79244882da0b90179468563549af43a09822f 0.0s done
+#12 exporting attestation manifest sha256:60bfa9930efa80d5447e14119f876416291686341794863922305ff065c7b9f9 0.0s done
+#12 exporting manifest list sha256:b335ede583d43bbc9228ac778086bfbdbebb663a7ea65c6231b494d572fc0fb1
+#12 exporting manifest list sha256:b335ede583d43bbc9228ac778086bfbdbebb663a7ea65c6231b494d572fc0fb1 0.0s done
+#12 naming to docker.io/resusledger/services:mut done
+#12 unpacking to docker.io/resusledger/services:mut
+#12 unpacking to docker.io/resusledger/services:mut 0.2s done
+#12 DONE 1.9s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/d6e0pdg33hl36c89bm3jp4cui
+ Container resusledger-postgres-1 Running 
+ Container resusledger-mysql-1 Running 
+ Container resusledger-kafka-1 Running 
+ Container resusledger-cutoverd-1 Recreate 
+ Container resusledger-medsd-1 Recreate 
+ Container resusledger-triaged-1 Recreate 
+ Container resusledger-cutoverd-1 Recreated 
+ Container resusledger-medsd-1 Recreated 
+ Container resusledger-triaged-1 Recreated 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-triaged-1 Starting 
+ Container resusledger-medsd-1 Starting 
+ Container resusledger-cutoverd-1 Starting 
+ Container resusledger-triaged-1 Started 
+ Container resusledger-medsd-1 Started 
+ Container resusledger-cutoverd-1 Started 
+ Container resusledger-cutoverd-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-triaged-1 Waiting 
+ Container resusledger-medsd-1 Waiting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-cutoverd-1 Healthy 
+ Container resusledger-triaged-1 Healthy 
+ Container resusledger-medsd-1 Healthy 
+ Container resusledger-grader-run-ae04696a2a4d Creating 
+ Container resusledger-grader-run-ae04696a2a4d Created 
+G2 FAIL checks=9/10 ms=149
+   FAILED correction_without_reason_rejected: status=201 err=None
+RESULT label=mutant-M05 passed=0/1
+ended_at=2026-12-29T13:18:39Z apply_exit=0 build_exit=0 up_exit=0 test_exit=1 status=killed duration_ms=30370

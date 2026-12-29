@@ -1,0 +1,11 @@
+--- a/internal/cutover/migration.go
++++ b/internal/cutover/migration.go
+@@ -400,7 +400,7 @@
+ 		core.Fail(w, err)
+ 		return
+ 	}
+-	if !res.OK {
++	if false {
+ 		core.WriteJSON(w, http.StatusConflict, map[string]any{"error": "reconcile_failed", "detail": "per-key reconciliation mismatch blocks cutover", "reconcile": res})
+ 		return
+ 	}

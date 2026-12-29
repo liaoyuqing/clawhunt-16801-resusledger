@@ -1,0 +1,84 @@
+{
+  "label": "mutant-M22",
+  "generated_at": "2026-12-29T13:37:37Z",
+  "total": 1,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G9",
+      "description": "transfer/cath-lab dual-signed handoff and zone lock",
+      "passed": false,
+      "checks": [
+        {
+          "name": "transfer_requested",
+          "ok": true,
+          "detail": "status=201 body={'id': 'trf-1', 'encounter_id': 'enc-001', 'from_zone': 'ED', 'to_zone': 'cath_lab', 'status': 'pending_from', 'requested_by': 'dr-1', 'from_signed_by': None, 'from_signed_at': None, 'to_signed_by': None, 'to_signed_at': None, 'created_at': '2026-12-29T13:37:37.776582Z'}"
+        },
+        {
+          "name": "second_active_transfer_rejected",
+          "ok": true,
+          "detail": "status=409 err=transfer_active"
+        },
+        {
+          "name": "old_zone_locked_during_transfer",
+          "ok": true,
+          "detail": "status=409 err=zone_locked"
+        },
+        {
+          "name": "sign_to_before_sign_from_rejected",
+          "ok": false,
+          "detail": "status=200 err=None"
+        },
+        {
+          "name": "requester_cannot_sign_from",
+          "ok": false,
+          "detail": "status=409 err=invalid_transition"
+        },
+        {
+          "name": "sign_from_ok",
+          "ok": false,
+          "detail": "status=409 body={'detail': 'sign-from requires pending_from, got completed', 'error': 'invalid_transition'}"
+        },
+        {
+          "name": "same_actor_sign_to_rejected",
+          "ok": false,
+          "detail": "status=200 err=None"
+        },
+        {
+          "name": "sign_to_complete",
+          "ok": true,
+          "detail": "status=200 body={'id': 'trf-1', 'encounter_id': 'enc-001', 'from_zone': 'ED', 'to_zone': 'cath_lab', 'status': 'completed', 'requested_by': 'dr-1', 'from_signed_by': None, 'from_signed_at': None, 'to_signed_by': 'dr-2', 'to_signed_at': '2026-12-29T13:37:37.914513Z', 'created_at': '2026-12-29T13:37:37.776582Z'}"
+        },
+        {
+          "name": "encounter_zone_updated",
+          "ok": true,
+          "detail": "zone=cath_lab"
+        },
+        {
+          "name": "old_zone_read_only_after_transfer",
+          "ok": true,
+          "detail": "status=409 err=zone_readonly"
+        },
+        {
+          "name": "new_zone_accepts_writes",
+          "ok": true,
+          "detail": "status=201 err=None"
+        },
+        {
+          "name": "second_transfer_created",
+          "ok": true,
+          "detail": "status=201 body=None"
+        },
+        {
+          "name": "handoff_back_restores_zone",
+          "ok": true,
+          "detail": "sign_to=200 triage=201"
+        }
+      ],
+      "check_count": 13,
+      "checks_passed": 9,
+      "error": "",
+      "duration_ms": 580
+    }
+  ]
+}

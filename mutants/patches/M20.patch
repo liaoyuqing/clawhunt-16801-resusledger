@@ -1,0 +1,11 @@
+--- a/internal/cutover/cutover.go
++++ b/internal/cutover/cutover.go
+@@ -307,7 +307,7 @@
+ 		core.Fail(w, core.Err(http.StatusForbidden, "not_recipient", "only the notified recipient can acknowledge"))
+ 		return
+ 	}
+-	if row.EscalatedAt != nil {
++	if false {
+ 		core.Fail(w, core.Err(http.StatusConflict, "already_escalated", "record already escalated; acknowledgement is closed"))
+ 		return
+ 	}

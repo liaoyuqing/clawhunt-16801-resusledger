@@ -1,0 +1,64 @@
+{
+  "label": "mutant-M07",
+  "generated_at": "2026-12-29T13:21:35Z",
+  "total": 1,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G3",
+      "description": "green-channel activation dedupe/window",
+      "passed": false,
+      "checks": [
+        {
+          "name": "first_activation_created",
+          "ok": true,
+          "detail": "status=201 body={'activation': {'id': 'grn-9884900bc96aa961', 'encounter_id': 'enc-001', 'dedupe_key': 'green-enc1-a', 'activated_at': '2026-01-04T10:00:00Z', 'window_minutes': 30, 'source': 'triage', 'created_by': 'tn-1', 'created_at': '2026-12-29T13:21:35.93848Z'}, 'deduped': False}"
+        },
+        {
+          "name": "same_key_is_idempotent",
+          "ok": true,
+          "detail": "status=200 body={'activation': {'id': 'grn-9884900bc96aa961', 'encounter_id': 'enc-001', 'dedupe_key': 'green-enc1-a', 'activated_at': '2026-01-04T10:00:00Z', 'window_minutes': 30, 'source': 'triage', 'created_by': 'tn-1', 'created_at': '2026-12-29T13:21:35.93848Z'}, 'deduped': True}"
+        },
+        {
+          "name": "window_inside_rejected",
+          "ok": true,
+          "detail": "status=409 err=window_conflict"
+        },
+        {
+          "name": "window_boundary_allowed",
+          "ok": false,
+          "detail": "status=409 body=window_conflict"
+        },
+        {
+          "name": "window_is_absolute_symmetric",
+          "ok": true,
+          "detail": "status=409 err=window_conflict"
+        },
+        {
+          "name": "dedupe_key_not_reusable_across_encounters",
+          "ok": true,
+          "detail": "status=409 err=dedupe_key_reuse"
+        },
+        {
+          "name": "activations_listed",
+          "ok": false,
+          "detail": "status=200 count=1"
+        },
+        {
+          "name": "dedupe_row_count",
+          "ok": false,
+          "detail": "db rows=1"
+        },
+        {
+          "name": "missing_dedupe_key_rejected",
+          "ok": true,
+          "detail": "status=422 err=missing_field"
+        }
+      ],
+      "check_count": 9,
+      "checks_passed": 6,
+      "error": "",
+      "duration_ms": 189
+    }
+  ]
+}

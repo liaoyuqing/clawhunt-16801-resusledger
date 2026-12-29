@@ -1,0 +1,98 @@
+=== M28 (G11): audit verification no longer detects a gap in the sequence
+applied M28 to internal/core/core.go
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from service.Dockerfile
+#1 transferring dockerfile: 744B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [build 1/4] FROM docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#5 resolve docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db 0.1s done
+#5 DONE 0.1s
+
+#4 [internal] load build context
+#4 transferring context: 3.20MB 0.1s done
+#4 DONE 0.2s
+
+#6 [build 2/4] WORKDIR /build
+#6 CACHED
+
+#7 [build 3/4] COPY services/ /build/
+#7 DONE 0.3s
+
+#8 [build 4/4] RUN go build -trimpath -ldflags="-s -w" -o /out/triaged ./cmd/triaged  && go build -trimpath -ldflags="-s -w" -o /out/medsd ./cmd/medsd  && go build -trimpath -ldflags="-s -w" -o /out/cutoverd ./cmd/cutoverd
+#8 DONE 27.6s
+
+#9 [stage-1 2/4] RUN useradd --system --uid 10001 --create-home resus && mkdir -p /app && chown -R resus:resus /app
+#9 CACHED
+
+#10 [stage-1 3/4] COPY --from=build /out/ /app/
+#10 DONE 0.5s
+
+#11 [stage-1 4/4] WORKDIR /app
+#11 DONE 0.3s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 3.1s done
+#12 exporting manifest sha256:53cf4d1ba5125a9c7de801864df4a8064072e73cfe544d7c008cb7af3b888e18 0.1s done
+#12 exporting config sha256:c9ddb87986376de0b0d11bba51a7fbaba2f2e9e8c73ae2b73492753e4edc24ef 0.1s done
+#12 exporting attestation manifest sha256:d74dd6633ec9f2fb2c47e7d3b1a4756f60414fbe4189e2ef9a416c350f267f30 0.1s done
+#12 exporting manifest list sha256:544c0c9e0d64c2f7ee91869ea7a9ddb4be8c1b478d7604dc5e40894a57296bc2
+#12 exporting manifest list sha256:544c0c9e0d64c2f7ee91869ea7a9ddb4be8c1b478d7604dc5e40894a57296bc2 0.1s done
+#12 naming to docker.io/resusledger/services:mut done
+#12 unpacking to docker.io/resusledger/services:mut
+#12 unpacking to docker.io/resusledger/services:mut 0.3s done
+#12 DONE 3.8s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/08llhseniy7soldo1az7i5wpn
+ Container resusledger-kafka-1 Running 
+ Container resusledger-postgres-1 Running 
+ Container resusledger-mysql-1 Running 
+ Container resusledger-cutoverd-1 Recreate 
+ Container resusledger-medsd-1 Recreate 
+ Container resusledger-triaged-1 Recreate 
+ Container resusledger-medsd-1 Recreated 
+ Container resusledger-cutoverd-1 Recreated 
+ Container resusledger-triaged-1 Recreated 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-triaged-1 Starting 
+ Container resusledger-medsd-1 Starting 
+ Container resusledger-cutoverd-1 Starting 
+ Container resusledger-triaged-1 Started 
+ Container resusledger-medsd-1 Started 
+ Container resusledger-cutoverd-1 Started 
+ Container resusledger-medsd-1 Waiting 
+ Container resusledger-cutoverd-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-triaged-1 Waiting 
+ Container resusledger-triaged-1 Healthy 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-cutoverd-1 Healthy 
+ Container resusledger-medsd-1 Healthy 
+ Container resusledger-grader-run-26c45ceb196d Creating 
+ Container resusledger-grader-run-26c45ceb196d Created 
+G11 FAIL checks=6/8 ms=3408
+   FAILED delete_detected: body={'ok': False, 'count': 1, 'first_bad_seq': 3, 'reason': 'prev_mismatch'}
+   FAILED mid_gap_detected: body={'ok': False, 'count': 4, 'first_bad_seq': 105, 'reason': 'hash_mismatch'}
+RESULT label=mutant-M28 passed=0/1
+ended_at=2026-12-29T13:43:56Z apply_exit=0 build_exit=0 up_exit=0 test_exit=1 status=killed duration_ms=76873

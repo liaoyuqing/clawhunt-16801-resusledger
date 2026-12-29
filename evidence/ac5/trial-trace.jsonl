@@ -1,0 +1,11 @@
+﻿{"note":"Read full task specification G1-G12 and global conventions","utc":"2026-12-29T13:29:48Z","target":"instruction.md","action":"read","seq":1}
+{"note":"Inspected starter 501 handlers, shared audit/outbox relay and fixed schemas","utc":"2026-12-29T13:29:48Z","target":"environment/services/internal core+triage+meds+cutover, pg/mysql schemas","action":"read","seq":2}
+{"note":"Plan: add strict JSON field helpers, implement G1-G3, G4-G7, G8-G12 in that order, build/vet offline after each stage","utc":"2026-12-29T13:29:48Z","target":"internal/core/fields.go, internal/triage, internal/meds, internal/cutover","action":"plan","seq":3}
+{"note":"Added strict JSON object/string/integer/number/optional-body helpers","utc":"2026-12-29T13:43:11Z","target":"environment/services/internal/core/fields.go","action":"edit","seq":4}
+{"note":"Implemented G1 triage/allergy version chains, G2 clock corrections, G3 green-channel dedupe/window logic","utc":"2026-12-29T13:43:11Z","target":"environment/services/internal/triage/triage.go","action":"edit","seq":5}
+{"note":"BUILD_EXIT=0 after triage stage","utc":"2026-12-29T13:43:11Z","target":"environment/services (go build -mod=vendor ./...)","action":"build","seq":6}
+{"note":"Implemented G4 order review/cosign/void and G5-G7 administration, idempotency, dose/allergy checks, transactional outbox insert","utc":"2026-12-29T13:43:11Z","target":"environment/services/internal/meds/meds.go","action":"edit","seq":7}
+{"note":"BUILD_EXIT=0 after meds stage","utc":"2026-12-29T13:43:11Z","target":"environment/services (go build -mod=vendor ./...)","action":"build","seq":8}
+{"note":"Implemented G8 critical values, G9 transfers, G10 disclosure, G11 audit verify, G12 migration/reconcile/cutover/rollback","utc":"2026-12-29T13:43:11Z","target":"environment/services/internal/cutover/cutover.go and migration.go","action":"edit","seq":9}
+{"note":"First full build returned exit 1: migration.go imported unused errors; after removing unused import, rebuild exit 0","utc":"2026-12-29T13:43:11Z","target":"environment/services (go build -mod=vendor ./...)","action":"build","seq":10}
+{"note":"Final BUILD_EXIT=0 and VET_EXIT=0; no database, Kafka, or HTTP runtime tests were run","utc":"2026-12-29T13:43:11Z","target":"environment/services (gofmt -w, go build, go vet -mod=vendor ./...)","action":"vet","seq":11}

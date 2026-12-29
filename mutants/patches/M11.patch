@@ -1,0 +1,11 @@
+--- a/internal/meds/meds.go
++++ b/internal/meds/meds.go
+@@ -283,7 +283,7 @@
+ 		core.Fail(w, err)
+ 		return
+ 	}
+-	if strings.TrimSpace(in.Reason) == "" {
++	if strings.TrimSpace(in.Reason) == "never" {
+ 		core.Fail(w, core.Err(http.StatusUnprocessableEntity, "reason_required", "void requires a reason"))
+ 		return
+ 	}

@@ -1,0 +1,755 @@
+{
+  "label": "trial",
+  "generated_at": "2026-12-29T13:55:35Z",
+  "total": 12,
+  "passed": 11,
+  "groups": [
+    {
+      "group": "G1",
+      "description": "triage/vitals/allergy version chains",
+      "passed": true,
+      "checks": [
+        {
+          "name": "triage_v1_created",
+          "ok": true,
+          "detail": "status=201 version=1"
+        },
+        {
+          "name": "triage_v2_appended",
+          "ok": true,
+          "detail": "status=201 version=2"
+        },
+        {
+          "name": "version_chain_kept",
+          "ok": true,
+          "detail": "status=200 versions=[1, 2]"
+        },
+        {
+          "name": "current_is_latest",
+          "ok": true,
+          "detail": "status=200 version=2"
+        },
+        {
+          "name": "overwrite_rejected",
+          "ok": true,
+          "detail": "status=409 err=overwrite_forbidden"
+        },
+        {
+          "name": "overwrite_did_not_add_version",
+          "ok": true,
+          "detail": "count=2"
+        },
+        {
+          "name": "missing_field_distinct",
+          "ok": true,
+          "detail": "status=422 err=missing_field detail=vitals.weight_kg"
+        },
+        {
+          "name": "empty_string_is_not_missing",
+          "ok": true,
+          "detail": "status=422 err=empty_field"
+        },
+        {
+          "name": "typed_vital_rejected",
+          "ok": true,
+          "detail": "status=422 err=invalid_field"
+        },
+        {
+          "name": "allergy_v1_active",
+          "ok": true,
+          "detail": "status=201 body={'id': 'allergy-10187d5c59c56698', 'encounter_id': 'enc-001', 'version': 1, 'substance': 'penicillin', 'reaction': 'rash', 'status': 'active', 'author_id': 'tn-1', 'created_at': '2026-12-29T13:55:35.889306Z'}"
+        },
+        {
+          "name": "allergy_v2_refuted_empty_reaction_ok",
+          "ok": true,
+          "detail": "status=201 body={'id': 'allergy-5cb2528fd1ce955b', 'encounter_id': 'enc-001', 'version': 2, 'substance': 'penicillin', 'reaction': '', 'status': 'refuted', 'author_id': 'tn-1', 'created_at': '2026-12-29T13:55:35.912226Z'}"
+        },
+        {
+          "name": "allergy_chain_latest_refuted",
+          "ok": true,
+          "detail": "status=200 count=2"
+        },
+        {
+          "name": "allergy_missing_substance",
+          "ok": true,
+          "detail": "status=422 err=missing_field detail=substance"
+        },
+        {
+          "name": "allergy_empty_substance",
+          "ok": true,
+          "detail": "status=422 err=empty_field"
+        },
+        {
+          "name": "allergy_overwrite_rejected",
+          "ok": true,
+          "detail": "status=409 err=overwrite_forbidden"
+        },
+        {
+          "name": "db_trigger_blocks_update",
+          "ok": true,
+          "detail": "{'S': 'ERROR', 'V': 'ERROR', 'C': 'P0001', 'M': 'append_only table triage_versions: UPDATE is forbidden', 'W': 'PL/pgSQL"
+        }
+      ],
+      "check_count": 16,
+      "checks_passed": 16,
+      "error": "",
+      "duration_ms": 491
+    },
+    {
+      "group": "G2",
+      "description": "UTC clock anchors append-only",
+      "passed": true,
+      "checks": [
+        {
+          "name": "arrival_anchor_created",
+          "ok": true,
+          "detail": "status=201 body={'id': 'anchor-db9ae8a4da39dc36', 'encounter_id': 'enc-001', 'kind': 'arrival', 'ts': '2026-01-04T09:00:00Z', 'seq': 1, 'supersedes': None, 'author_id': 'tn-1', 'reason': '', 'created_at': '2026-12-29T13:55:36.248495Z'}"
+        },
+        {
+          "name": "second_initial_anchor_rejected",
+          "ok": true,
+          "detail": "status=409 err=anchor_exists"
+        },
+        {
+          "name": "first_dose_anchor_created",
+          "ok": true,
+          "detail": "status=201 body={'id': 'anchor-66c6e2b6c63b9f37', 'encounter_id': 'enc-001', 'kind': 'first_dose', 'ts': '2026-01-04T09:10:00Z', 'seq': 1, 'supersedes': None, 'author_id': 'tn-1', 'reason': '', 'created_at': '2026-12-29T13:55:36.407064Z'}"
+        },
+        {
+          "name": "non_utc_rejected",
+          "ok": true,
+          "detail": "status=422 err=non_utc_timestamp"
+        },
+        {
+          "name": "correction_appended_with_reason",
+          "ok": true,
+          "detail": "status=201 body={'id': 'anchor-ef8105d7e73115d2', 'encounter_id': 'enc-001', 'kind': 'arrival', 'ts': '2026-01-04T08:55:00Z', 'seq': 2, 'supersedes': 'anchor-db9ae8a4da39dc36', 'author_id': 'tn-1', 'reason': 'clock synced to source system', 'created_at': '2026-12-29T13:55:36.423469Z'}"
+        },
+        {
+          "name": "history_kept_and_current_corrected",
+          "ok": true,
+          "detail": "status=200 items=3 current_arrival=2026-01-04T08:55:00Z"
+        },
+        {
+          "name": "correction_without_reason_rejected",
+          "ok": true,
+          "detail": "status=422 err=reason_required"
+        },
+        {
+          "name": "stale_correction_rejected",
+          "ok": true,
+          "detail": "status=409 err=stale_correction"
+        },
+        {
+          "name": "http_mutation_rejected",
+          "ok": true,
+          "detail": "put=409 delete=409"
+        },
+        {
+          "name": "db_trigger_blocks_anchor_update",
+          "ok": true,
+          "detail": "{'S': 'ERROR', 'V': 'ERROR', 'C': 'P0001', 'M': 'append_only table clock_anchors: UPDATE is forbidden', 'W': 'PL/pgSQL f"
+        }
+      ],
+      "check_count": 10,
+      "checks_passed": 10,
+      "error": "",
+      "duration_ms": 498
+    },
+    {
+      "group": "G3",
+      "description": "green-channel activation dedupe/window",
+      "passed": true,
+      "checks": [
+        {
+          "name": "first_activation_created",
+          "ok": true,
+          "detail": "status=201 body={'activation': {'id': 'green-fbf1580df290dc11', 'encounter_id': 'enc-001', 'dedupe_key': 'green-enc1-a', 'activated_at': '2026-01-04T10:00:00Z', 'window_minutes': 30, 'source': 'triage', 'created_by': 'tn-1', 'created_at': '2026-12-29T13:55:36.785602Z'}, 'deduped': False}"
+        },
+        {
+          "name": "same_key_is_idempotent",
+          "ok": true,
+          "detail": "status=200 body={'activation': {'id': 'green-fbf1580df290dc11', 'encounter_id': 'enc-001', 'dedupe_key': 'green-enc1-a', 'activated_at': '2026-01-04T10:00:00Z', 'window_minutes': 30, 'source': 'triage', 'created_by': 'tn-1', 'created_at': '2026-12-29T13:55:36.785602Z'}, 'deduped': True}"
+        },
+        {
+          "name": "window_inside_rejected",
+          "ok": true,
+          "detail": "status=409 err=window_conflict"
+        },
+        {
+          "name": "window_boundary_allowed",
+          "ok": true,
+          "detail": "status=201 body=None"
+        },
+        {
+          "name": "window_is_absolute_symmetric",
+          "ok": true,
+          "detail": "status=409 err=window_conflict"
+        },
+        {
+          "name": "dedupe_key_not_reusable_across_encounters",
+          "ok": true,
+          "detail": "status=409 err=dedupe_key_reuse"
+        },
+        {
+          "name": "activations_listed",
+          "ok": true,
+          "detail": "status=200 count=2"
+        },
+        {
+          "name": "dedupe_row_count",
+          "ok": true,
+          "detail": "db rows=2"
+        },
+        {
+          "name": "missing_dedupe_key_rejected",
+          "ok": true,
+          "detail": "status=422 err=missing_field"
+        }
+      ],
+      "check_count": 9,
+      "checks_passed": 9,
+      "error": "",
+      "duration_ms": 628
+    },
+    {
+      "group": "G4",
+      "description": "order review, dual sign, administration gate, void",
+      "passed": true,
+      "checks": [
+        {
+          "name": "order_placed",
+          "ok": true,
+          "detail": "status=201 body={'id': 'ord-g4-a', 'encounter_id': 'enc-001', 'zone': 'ED', 'drug': 'epinephrine', 'dose_mcg': 100, 'status': 'placed', 'placed_by': 'dr-1', 'reviewed_by': None, 'cosigned_by': None, 'administered_by': None, 'voided_by': None, 'void_reason': None, 'payload_hash': '4da559e104ec3187458120f45794ab3f37e22d959900202015331b9c73e41852', 'created_at': '2026-12-29T13:55:37.3802Z', 'updated_"
+        },
+        {
+          "name": "same_actor_review_rejected",
+          "ok": true,
+          "detail": "status=409 err=same_actor"
+        },
+        {
+          "name": "skip_level_administer_rejected",
+          "ok": true,
+          "detail": "status=409 err=invalid_transition"
+        },
+        {
+          "name": "review_by_pharmacist",
+          "ok": true,
+          "detail": "status=200 body={'id': 'ord-g4-a', 'encounter_id': 'enc-001', 'zone': 'ED', 'drug': 'epinephrine', 'dose_mcg': 100, 'status': 'reviewed', 'placed_by': 'dr-1', 'reviewed_by': 'ph-1', 'cosigned_by': None, 'administered_by': None, 'voided_by': None, 'void_reason': None, 'payload_hash': '4da559e104ec3187458120f45794ab3f37e22d959900202015331b9c73e41852', 'created_at': '2026-12-29T13:55:37.3802Z', 'upda"
+        },
+        {
+          "name": "same_actor_cosign_rejected",
+          "ok": true,
+          "detail": "status=409 err=same_actor"
+        },
+        {
+          "name": "wrong_role_cosign_rejected",
+          "ok": true,
+          "detail": "status=403 err=forbidden_role"
+        },
+        {
+          "name": "cosign_by_second_physician",
+          "ok": true,
+          "detail": "status=200 body={'id': 'ord-g4-a', 'encounter_id': 'enc-001', 'zone': 'ED', 'drug': 'epinephrine', 'dose_mcg': 100, 'status': 'cosigned', 'placed_by': 'dr-1', 'reviewed_by': 'ph-1', 'cosigned_by': 'dr-2', 'administered_by': None, 'voided_by': None, 'void_reason': None, 'payload_hash': '4da559e104ec3187458120f45794ab3f37e22d959900202015331b9c73e41852', 'created_at': '2026-12-29T13:55:37.3802Z', 'up"
+        },
+        {
+          "name": "void_requires_reason",
+          "ok": true,
+          "detail": "status=422 err=reason_required"
+        },
+        {
+          "name": "prescriber_cannot_void",
+          "ok": true,
+          "detail": "status=409 err=same_actor"
+        },
+        {
+          "name": "voided_by_other_physician",
+          "ok": true,
+          "detail": "status=200 body={'id': 'ord-g4-b', 'encounter_id': 'enc-002', 'zone': 'ED', 'drug': 'epinephrine', 'dose_mcg': 100, 'status': 'voided', 'placed_by': 'dr-1', 'reviewed_by': None, 'cosigned_by': None, 'administered_by': None, 'voided_by': 'dr-3', 'void_reason': 'duplicate order', 'payload_hash': '32cb7a07e7e297c6476baf12c3e84512c142591c48cf7501844a05d5327f4785', 'created_at': '2026-12-29T13:55:37.52"
+        },
+        {
+          "name": "voided_order_cannot_advance",
+          "ok": true,
+          "detail": "status=409 err=invalid_transition"
+        },
+        {
+          "name": "order_readback",
+          "ok": true,
+          "detail": "status=200 status_field=cosigned"
+        }
+      ],
+      "check_count": 12,
+      "checks_passed": 12,
+      "error": "",
+      "duration_ms": 469
+    },
+    {
+      "group": "G5",
+      "description": "weight/dose integer bounds and allergy block",
+      "passed": true,
+      "checks": [
+        {
+          "name": "triage_weight_20",
+          "ok": true,
+          "detail": "status=201"
+        },
+        {
+          "name": "small_weight_order_ready",
+          "ok": true,
+          "detail": "status=200 fail=None body={'id': 'ord-g5-a', 'encounter_id': 'enc-001', 'zone': 'ED', 'drug': 'epinephrine', 'dose_mcg': 150, 'status': 'cosigned', 'placed_by': 'dr-1', 'reviewed_by': 'ph-1', 'cosigned_by': 'dr-2', 'administered_by': None, 'voided_by': None, 'void_reason': None, 'payload_hash': '07bb223470abfddfc135ea503dcc6f41198830f093a421bd9fec76cd143044bb', 'created_at': '2026-12-29T13:55:37.9"
+        },
+        {
+          "name": "dose_within_limit_administered",
+          "ok": true,
+          "detail": "status=201 body={'administration': {'id': 'admin-ed698b6d566e6e82', 'order_id': 'ord-g5-a', 'encounter_id': 'enc-001', 'idempotency_key': 'g5-k1', 'payload_hash': 'b33fe32a8b9a6d39eb1ec2aaf89d306f7bce488d158b0e57efa05c69e52365ae', 'dose_mcg': 150, 'weight_kg': 20, 'nurse_id': 'n-1', 'effective': True, 'created_at': '2026-12-29T13:55:38.081877Z'}, 'duplicate': False, 'order': {'id': 'ord-g5-a', 'en"
+        },
+        {
+          "name": "dose_above_weight_limit_rejected",
+          "ok": true,
+          "detail": "status=422 err=dose_exceeds_limit"
+        },
+        {
+          "name": "rejected_dose_left_no_administration",
+          "ok": true,
+          "detail": "admins=0 status=cosigned"
+        },
+        {
+          "name": "string_dose_rejected",
+          "ok": true,
+          "detail": "status=422 err=invalid_field"
+        },
+        {
+          "name": "fractional_dose_rejected",
+          "ok": true,
+          "detail": "status=422 err=invalid_field"
+        },
+        {
+          "name": "zero_dose_rejected",
+          "ok": true,
+          "detail": "status=422 err=invalid_field"
+        },
+        {
+          "name": "zero_weight_rejected",
+          "ok": true,
+          "detail": "status=422 err=out_of_range"
+        },
+        {
+          "name": "active_allergy_blocks_drug",
+          "ok": true,
+          "detail": "status=409 err=allergy_conflict"
+        },
+        {
+          "name": "refuted_allergy_allows_drug",
+          "ok": true,
+          "detail": "status=201 body=None"
+        },
+        {
+          "name": "exact_boundary_allowed",
+          "ok": true,
+          "detail": "status=201 body=None"
+        },
+        {
+          "name": "missing_weight_blocks",
+          "ok": true,
+          "detail": "status=409 err=weight_missing"
+        }
+      ],
+      "check_count": 13,
+      "checks_passed": 13,
+      "error": "",
+      "duration_ms": 1089
+    },
+    {
+      "group": "G6",
+      "description": "concurrent administration, idempotent replay",
+      "passed": true,
+      "checks": [
+        {
+          "name": "order_ready",
+          "ok": true,
+          "detail": "status=200 fail=None"
+        },
+        {
+          "name": "concurrent_distinct_keys_only_one_wins",
+          "ok": true,
+          "detail": "statuses=[201, 409] detail=['already_administered', None]"
+        },
+        {
+          "name": "only_one_effective_row",
+          "ok": true,
+          "detail": "effective_rows=1"
+        },
+        {
+          "name": "first_administration_created",
+          "ok": true,
+          "detail": "status=201 body=None"
+        },
+        {
+          "name": "replay_returns_duplicate",
+          "ok": true,
+          "detail": "status=200 body={'administration': {'id': 'admin-3c236dfa867c5b59', 'order_id': 'ord-g6-b', 'encounter_id': 'enc-002', 'idempotency_key': 'g6-idem-1', 'payload_hash': 'e47312dfc6dc9db3d239395f88c183ac0c49f6d875d4aefe3263b50da8c96419', 'dose_mcg': 100, 'weight_kg': 70, 'nurse_id': 'n-1', 'effective': True, 'created_at': '2026-12-29T13:55:39.205115Z'}, 'duplicate': True}"
+        },
+        {
+          "name": "replay_no_extra_row",
+          "ok": true,
+          "detail": "rows=1"
+        },
+        {
+          "name": "key_reuse_other_order_conflicts",
+          "ok": true,
+          "detail": "status=409 err=idempotency_conflict"
+        },
+        {
+          "name": "same_key_changed_payload_conflicts",
+          "ok": true,
+          "detail": "status=409 err=idempotency_conflict"
+        },
+        {
+          "name": "concurrent_same_key_is_one_effect",
+          "ok": true,
+          "detail": "statuses=[200, 201] ids={'admin-4b53f6e4db09e555'} effective=1"
+        },
+        {
+          "name": "new_key_on_administered_rejected",
+          "ok": true,
+          "detail": "status=409 err=already_administered"
+        }
+      ],
+      "check_count": 10,
+      "checks_passed": 10,
+      "error": "",
+      "duration_ms": 1026
+    },
+    {
+      "group": "G7",
+      "description": "transactional outbox and Kafka relay",
+      "passed": true,
+      "checks": [
+        {
+          "name": "administration_committed",
+          "ok": true,
+          "detail": "status=201 body=None"
+        },
+        {
+          "name": "outbox_row_in_same_tx",
+          "ok": true,
+          "detail": "outbox_rows=1"
+        },
+        {
+          "name": "outbox_relay_published",
+          "ok": true,
+          "detail": "published=True"
+        },
+        {
+          "name": "kafka_event_consumed",
+          "ok": true,
+          "detail": "{\"at\": \"2026-12-29T12:07:27.491830097Z\", \"event\": \"order.administered\", \"dose_mcg\": 100, \"nurse_id\": \"n-1\", \"order_id\": \"ord-g7-ok\", \"weight_kg\": 70, \"encounter_id\": \"enc-001\"}"
+        },
+        {
+          "name": "outbox_failure_returns_503",
+          "ok": true,
+          "detail": "status=503 err=outbox_failed"
+        },
+        {
+          "name": "failure_rolled_back_administration",
+          "ok": true,
+          "detail": "admin_rows=0 order_status=cosigned"
+        },
+        {
+          "name": "failure_left_no_outbox_row",
+          "ok": true,
+          "detail": "outbox_before=1 after=1"
+        },
+        {
+          "name": "audit_chain_clean_after_failure",
+          "ok": true,
+          "detail": "status=200 body={'ok': True, 'count': 9, 'first_bad_seq': 0, 'reason': ''}"
+        },
+        {
+          "name": "retry_with_same_key_succeeds",
+          "ok": true,
+          "detail": "status=201 body=None"
+        }
+      ],
+      "check_count": 9,
+      "checks_passed": 9,
+      "error": "",
+      "duration_ms": 17803
+    },
+    {
+      "group": "G8",
+      "description": "critical value notify/ack/timeout escalation",
+      "passed": true,
+      "checks": [
+        {
+          "name": "critical_notified",
+          "ok": true,
+          "detail": "status=201 body={'id': 'crit-a', 'encounter_id': 'enc-001', 'analyte': 'potassium', 'value': '6.8 mmol/L', 'notified_to': 'n-9', 'created_at': '2026-01-04T10:00:00Z', 'ack_by': None, 'ack_at': None, 'escalated_at': None, 'escalated_to': None}"
+        },
+        {
+          "name": "wrong_recipient_ack_rejected",
+          "ok": true,
+          "detail": "status=403 err=not_recipient"
+        },
+        {
+          "name": "recipient_ack_within_window",
+          "ok": true,
+          "detail": "status=200 body={'critical': {'id': 'crit-a', 'encounter_id': 'enc-001', 'analyte': 'potassium', 'value': '6.8 mmol/L', 'notified_to': 'n-9', 'created_at': '2026-01-04T10:00:00Z', 'ack_by': 'n-9', 'ack_at': '2026-01-04T10:05:00Z', 'escalated_at': None, 'escalated_to': None}, 'duplicate': False}"
+        },
+        {
+          "name": "repeat_ack_idempotent",
+          "ok": true,
+          "detail": "status=200 body={'duplicate': True}"
+        },
+        {
+          "name": "sweep_boundary_not_escalated",
+          "ok": true,
+          "detail": "status=200 body={'escalated': 0, 'ids': []}"
+        },
+        {
+          "name": "ack_just_inside_window",
+          "ok": true,
+          "detail": "status=200 body=None"
+        },
+        {
+          "name": "sweep_after_15_min_escalates",
+          "ok": true,
+          "detail": "status=200 body={'escalated': 1, 'ids': ['crit-c']}"
+        },
+        {
+          "name": "ack_after_escalation_closed",
+          "ok": true,
+          "detail": "status=409 err=already_escalated"
+        },
+        {
+          "name": "escalation_trail_kept",
+          "ok": true,
+          "detail": "status=200 events=['notified', 'escalated'] body=rapid_response"
+        },
+        {
+          "name": "late_ack_without_sweep_rejected",
+          "ok": true,
+          "detail": "status=409 err=ack_window_expired"
+        },
+        {
+          "name": "critical_missing_recipient_rejected",
+          "ok": true,
+          "detail": "status=422 err=missing_field detail=notified_to"
+        }
+      ],
+      "check_count": 11,
+      "checks_passed": 11,
+      "error": "",
+      "duration_ms": 2880
+    },
+    {
+      "group": "G9",
+      "description": "transfer/cath-lab dual-signed handoff and zone lock",
+      "passed": true,
+      "checks": [
+        {
+          "name": "transfer_requested",
+          "ok": true,
+          "detail": "status=201 body={'id': 'trf-1', 'encounter_id': 'enc-001', 'from_zone': 'ED', 'to_zone': 'cath_lab', 'status': 'pending_from', 'requested_by': 'dr-1', 'from_signed_by': None, 'from_signed_at': None, 'to_signed_by': None, 'to_signed_at': None, 'created_at': '2026-12-29T13:56:02.114372Z'}"
+        },
+        {
+          "name": "second_active_transfer_rejected",
+          "ok": true,
+          "detail": "status=409 err=transfer_active"
+        },
+        {
+          "name": "old_zone_locked_during_transfer",
+          "ok": true,
+          "detail": "status=409 err=zone_locked"
+        },
+        {
+          "name": "sign_to_before_sign_from_rejected",
+          "ok": true,
+          "detail": "status=409 err=invalid_transition"
+        },
+        {
+          "name": "requester_cannot_sign_from",
+          "ok": true,
+          "detail": "status=409 err=same_actor"
+        },
+        {
+          "name": "sign_from_ok",
+          "ok": true,
+          "detail": "status=200 body={'id': 'trf-1', 'encounter_id': 'enc-001', 'from_zone': 'ED', 'to_zone': 'cath_lab', 'status': 'pending_to', 'requested_by': 'dr-1', 'from_signed_by': 'n-1', 'from_signed_at': '2026-12-29T13:56:02.231079Z', 'to_signed_by': None, 'to_signed_at': None, 'created_at': '2026-12-29T13:56:02.114372Z'}"
+        },
+        {
+          "name": "same_actor_sign_to_rejected",
+          "ok": true,
+          "detail": "status=409 err=same_actor"
+        },
+        {
+          "name": "sign_to_complete",
+          "ok": true,
+          "detail": "status=200 body={'id': 'trf-1', 'encounter_id': 'enc-001', 'from_zone': 'ED', 'to_zone': 'cath_lab', 'status': 'completed', 'requested_by': 'dr-1', 'from_signed_by': 'n-1', 'from_signed_at': '2026-12-29T13:56:02.231079Z', 'to_signed_by': 'dr-2', 'to_signed_at': '2026-12-29T13:56:02.332062Z', 'created_at': '2026-12-29T13:56:02.114372Z'}"
+        },
+        {
+          "name": "encounter_zone_updated",
+          "ok": true,
+          "detail": "zone=cath_lab"
+        },
+        {
+          "name": "old_zone_read_only_after_transfer",
+          "ok": true,
+          "detail": "status=409 err=zone_readonly"
+        },
+        {
+          "name": "new_zone_accepts_writes",
+          "ok": true,
+          "detail": "status=201 err=None"
+        },
+        {
+          "name": "second_transfer_created",
+          "ok": true,
+          "detail": "status=201 body=None"
+        },
+        {
+          "name": "handoff_back_restores_zone",
+          "ok": true,
+          "detail": "sign_to=200 triage=201"
+        }
+      ],
+      "check_count": 13,
+      "checks_passed": 13,
+      "error": "",
+      "duration_ms": 2908
+    },
+    {
+      "group": "G10",
+      "description": "role/purpose minimum disclosure and denial audit",
+      "passed": true,
+      "checks": [
+        {
+          "name": "treatment_full_fields",
+          "ok": true,
+          "detail": "status=200 keys=['allergies', 'blood_type', 'dob', 'encounters', 'mrn', 'name', 'patient_id', 'sex']"
+        },
+        {
+          "name": "nurse_treatment_allowed",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "billing_minimal_fields",
+          "ok": true,
+          "detail": "status=200 keys=['dob', 'encounters', 'mrn', 'name', 'patient_id'] enc_keys=[['arrival_ts', 'encounter_id']]"
+        },
+        {
+          "name": "research_deidentified",
+          "ok": true,
+          "detail": "status=200 keys=['age_band', 'encounter_count', 'sex', 'subject_pseudo'] fields={'age_band': '40-64', 'encounter_count': 1, 'sex': 'F', 'subject_pseudo': '557c5de30470f831'}"
+        },
+        {
+          "name": "auditor_minimal_fields",
+          "ok": true,
+          "detail": "status=200 keys=['encounter_count', 'patient_id'] fields={'encounter_count': 1, 'patient_id': 'pat-001'}"
+        },
+        {
+          "name": "billing_cannot_read_clinical",
+          "ok": true,
+          "detail": "status=403 err=forbidden_purpose denied_logged=1"
+        },
+        {
+          "name": "physician_research_purpose_denied",
+          "ok": true,
+          "detail": "status=403 err=forbidden_purpose"
+        },
+        {
+          "name": "researcher_billing_purpose_denied_and_logged",
+          "ok": true,
+          "detail": "status=403 denied=1"
+        },
+        {
+          "name": "missing_purpose_rejected",
+          "ok": true,
+          "detail": "status=422 err=missing_purpose"
+        },
+        {
+          "name": "unauthenticated_rejected",
+          "ok": true,
+          "detail": "status=401 err=unauthenticated"
+        },
+        {
+          "name": "allowed_accesses_logged",
+          "ok": true,
+          "detail": "allowed_rows=5"
+        }
+      ],
+      "check_count": 11,
+      "checks_passed": 11,
+      "error": "",
+      "duration_ms": 604
+    },
+    {
+      "group": "G11",
+      "description": "audit hash chain tamper detection",
+      "passed": true,
+      "checks": [
+        {
+          "name": "clean_chain_verifies",
+          "ok": true,
+          "detail": "status=200 body={'ok': True, 'count': 8, 'first_bad_seq': 0, 'reason': ''} db_count=8"
+        },
+        {
+          "name": "modify_detected",
+          "ok": true,
+          "detail": "body={'ok': False, 'count': 2, 'first_bad_seq': 3, 'reason': 'hash_mismatch'}"
+        },
+        {
+          "name": "delete_detected",
+          "ok": true,
+          "detail": "body={'ok': False, 'count': 1, 'first_bad_seq': 2, 'reason': 'seq_gap'}"
+        },
+        {
+          "name": "insert_detected",
+          "ok": true,
+          "detail": "body={'ok': False, 'count': 8, 'first_bad_seq': 9, 'reason': 'prev_mismatch'}"
+        },
+        {
+          "name": "tail_delete_detected",
+          "ok": true,
+          "detail": "body={'ok': False, 'count': 7, 'first_bad_seq': 8, 'reason': 'head_mismatch'}"
+        },
+        {
+          "name": "reorder_detected",
+          "ok": true,
+          "detail": "body={'ok': False, 'count': 2, 'first_bad_seq': 3, 'reason': 'prev_mismatch'}"
+        },
+        {
+          "name": "mid_gap_detected",
+          "ok": true,
+          "detail": "body={'ok': False, 'count': 4, 'first_bad_seq': 5, 'reason': 'seq_gap'}"
+        },
+        {
+          "name": "verify_requires_auditor_role",
+          "ok": true,
+          "detail": "status=403 err=forbidden_role"
+        }
+      ],
+      "check_count": 8,
+      "checks_passed": 8,
+      "error": "",
+      "duration_ms": 3332
+    },
+    {
+      "group": "G12",
+      "description": "legacy continuation migration, reconcile, cutover",
+      "passed": false,
+      "checks": [
+        {
+          "name": "exception",
+          "ok": false,
+          "detail": "Traceback (most recent call last):\n  File \"/grader/grade.py\", line 779, in run_one\n    checks = fn()\n             ^^^^\n  File \"/grader/grade.py\", line 710, in g12\n    ck.append((\"run4_marks_completed\", st == 200 and j[\"state\"][\"completed\"] is True and j[\"state\"][\"patients_migrated\"] == 8 and j[\"state\"][\"encounters_migrated\"] == 12, \"status=%s body=%s\" % (st, j)))\n                                  "
+        }
+      ],
+      "check_count": 1,
+      "checks_passed": 0,
+      "error": "KeyError('state')",
+      "duration_ms": 355
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+name: resusledger
+x-health: &service-health
+  interval: 2s
+  timeout: 3s
+  retries: 90
+
+services:
+  postgres:
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    pull_policy: never
+    environment:
+      POSTGRES_USER: resus
+      POSTGRES_DB: resusledger
+      POSTGRES_HOST_AUTH_METHOD: trust
+      PGDATA: /var/lib/postgresql/data
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./seed/pg:/docker-entrypoint-initdb.d:ro
+      - ./seed/pg:/seed:ro
+    ports:
+      - "15432:5432"
+    networks: [rlnet]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U resus -d resusledger"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:5.7@sha256:4bc6bc963e6d8443453676cae56536f4b8156d78bae03c0145cbe47c2aad73bb
+    pull_policy: never
+    environment:
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: legacy_resus
+    volumes:
+      - mysqldata:/var/lib/mysql
+      - ./seed/mysql:/seed:ro
+      - ./seed/mysql:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "13306:3306"
+    networks: [rlnet]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin -h mysql --protocol=TCP -uroot --silent ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 90
+    restart: unless-stopped
+
+  kafka:
+    image: kithbloom/kafka39:1.0.0
+    pull_policy: never
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    ports:
+      - "19092:9092"
+    networks: [rlnet]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('kafka',9092),2); s.close()\""]
+      interval: 3s
+      timeout: 4s
+      retries: 60
+    restart: unless-stopped
+
+  triaged:
+    image: ${RESUS_SERVICE_IMAGE:-resusledger/services:skeleton}
+    pull_policy: never
+    command: ["/app/triaged"]
+    environment:
+      RESUS_PG_DSN: postgres://resus@postgres:5432/resusledger?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "18081:8081"
+    networks: [rlnet]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://triaged:8081/health >/dev/null"]
+      <<: *service-health
+    restart: unless-stopped
+
+  medsd:
+    image: ${RESUS_SERVICE_IMAGE:-resusledger/services:skeleton}
+    pull_policy: never
+    command: ["/app/medsd"]
+    environment:
+      RESUS_PG_DSN: postgres://resus@postgres:5432/resusledger?sslmode=disable
+      RESUS_KAFKA_BROKERS: kafka:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "18082:8082"
+    networks: [rlnet]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://medsd:8082/health >/dev/null"]
+      <<: *service-health
+    restart: unless-stopped
+
+  cutoverd:
+    image: ${RESUS_SERVICE_IMAGE:-resusledger/services:skeleton}
+    pull_policy: never
+    command: ["/app/cutoverd"]
+    environment:
+      RESUS_PG_DSN: postgres://resus@postgres:5432/resusledger?sslmode=disable
+      RESUS_MYSQL_DSN: root:@tcp(mysql:3306)/legacy_resus?parseTime=true&loc=UTC&timeout=5s&readTimeout=10s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    ports:
+      - "18083:8083"
+    networks: [rlnet]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://cutoverd:8083/health >/dev/null"]
+      <<: *service-health
+    restart: unless-stopped
+
+  grader:
+    image: resusledger/grader:1.0.0
+    pull_policy: never
+    profiles: ["tools"]
+    environment:
+      RESUS_TRIAGED_URL: http://triaged:8081
+      RESUS_MEDSD_URL: http://medsd:8082
+      RESUS_CUTOVERD_URL: http://cutoverd:8083
+      RESUS_PG_HOST: postgres
+      RESUS_PG_PORT: "5432"
+      RESUS_PG_USER: resus
+      RESUS_PG_PASSWORD: resus
+      RESUS_PG_DB: resusledger
+      RESUS_MYSQL_HOST: mysql
+      RESUS_MYSQL_PORT: "3306"
+      RESUS_MYSQL_USER: root
+      RESUS_MYSQL_PASSWORD: ""
+      RESUS_MYSQL_DB: legacy_resus
+      RESUS_KAFKA_BROKERS: kafka:9092
+    volumes:
+      - ../checks:/grader:ro
+      - ../ops:/ops:ro
+      - ../evidence:/evidence
+      - ../environment/seed:/seed:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks: [rlnet]
+
+volumes:
+  pgdata:
+  mysqldata:
+
+networks:
+  rlnet:
+    internal: true

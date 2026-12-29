@@ -1,0 +1,11 @@
+--- a/internal/triage/triage.go
++++ b/internal/triage/triage.go
+@@ -190,7 +190,7 @@
+ 		return
+ 	}
+ 	var next int
+-	if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version),0)+1 FROM triage_versions WHERE encounter_id=$1", encounter).Scan(&next); err != nil {
++	if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version),0) FROM triage_versions WHERE encounter_id=$1", encounter).Scan(&next); err != nil {
+ 		core.Fail(w, err)
+ 		return
+ 	}

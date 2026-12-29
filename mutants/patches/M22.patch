@@ -1,0 +1,11 @@
+--- a/internal/cutover/cutover.go
++++ b/internal/cutover/cutover.go
+@@ -575,7 +575,7 @@
+ 		core.Fail(w, err)
+ 		return
+ 	}
+-	if row.Status != "pending_to" {
++	if false {
+ 		core.Fail(w, core.Err(http.StatusConflict, "invalid_transition", "sign-to requires pending_to (sign-from first), got "+row.Status))
+ 		return
+ 	}

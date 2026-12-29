@@ -1,0 +1,11 @@
+--- a/internal/triage/triage.go
++++ b/internal/triage/triage.go
+@@ -693,7 +693,7 @@
+ 	var exID, exEnc string
+ 	err = tx.QueryRowContext(ctx, "SELECT id, encounter_id FROM green_activations WHERE dedupe_key=$1 FOR UPDATE", *in.DedupeKey).Scan(&exID, &exEnc)
+ 	if err == nil {
+-		if exEnc != encounter {
++		if false {
+ 			core.Fail(w, core.Err(http.StatusConflict, "dedupe_key_reuse", "dedupe_key belongs to another encounter"))
+ 			return
+ 		}

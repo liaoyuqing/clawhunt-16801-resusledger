@@ -1,0 +1,59 @@
+{
+  "label": "mutant-M28",
+  "generated_at": "2026-12-29T13:43:51Z",
+  "total": 1,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G11",
+      "description": "audit hash chain tamper detection",
+      "passed": false,
+      "checks": [
+        {
+          "name": "clean_chain_verifies",
+          "ok": true,
+          "detail": "status=200 body={'ok': True, 'count': 8, 'first_bad_seq': 0, 'reason': ''} db_count=8"
+        },
+        {
+          "name": "modify_detected",
+          "ok": true,
+          "detail": "body={'ok': False, 'count': 2, 'first_bad_seq': 3, 'reason': 'hash_mismatch'}"
+        },
+        {
+          "name": "delete_detected",
+          "ok": false,
+          "detail": "body={'ok': False, 'count': 1, 'first_bad_seq': 3, 'reason': 'prev_mismatch'}"
+        },
+        {
+          "name": "insert_detected",
+          "ok": true,
+          "detail": "body={'ok': False, 'count': 8, 'first_bad_seq': 9, 'reason': 'prev_mismatch'}"
+        },
+        {
+          "name": "tail_delete_detected",
+          "ok": true,
+          "detail": "body={'ok': False, 'count': 7, 'first_bad_seq': 8, 'reason': 'head_mismatch'}"
+        },
+        {
+          "name": "reorder_detected",
+          "ok": true,
+          "detail": "body={'ok': False, 'count': 2, 'first_bad_seq': 3, 'reason': 'prev_mismatch'}"
+        },
+        {
+          "name": "mid_gap_detected",
+          "ok": false,
+          "detail": "body={'ok': False, 'count': 4, 'first_bad_seq': 105, 'reason': 'hash_mismatch'}"
+        },
+        {
+          "name": "verify_requires_auditor_role",
+          "ok": true,
+          "detail": "status=403 err=forbidden_role"
+        }
+      ],
+      "check_count": 8,
+      "checks_passed": 6,
+      "error": "",
+      "duration_ms": 3408
+    }
+  ]
+}

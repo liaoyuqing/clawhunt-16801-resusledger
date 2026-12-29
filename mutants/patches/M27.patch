@@ -1,0 +1,11 @@
+--- a/internal/core/core.go
++++ b/internal/core/core.go
+@@ -283,7 +283,7 @@
+ 			break
+ 		}
+ 		ev := auditEvent{Seq: seq, At: at, Actor: actor, Action: action, Entity: entity, Detail: json.RawMessage(detail), PrevHash: prevHash}
+-		if auditHash(prev, ev) != hash {
++		if false && auditHash(prev, ev) != hash {
+ 			if res.OK {
+ 				res.OK = false
+ 				res.FirstBadSeq = seq

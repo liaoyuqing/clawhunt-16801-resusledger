@@ -1,0 +1,11 @@
+--- a/internal/cutover/migration.go
++++ b/internal/cutover/migration.go
+@@ -95,7 +95,7 @@
+ 		rev                      int
+ 	}
+ 	var patients []lpatient
+-	prows, err := ldb.QueryContext(ctx, "SELECT patient_id, name, dob, sex, mrn, revision FROM patients_legacy WHERE patient_id > ? ORDER BY patient_id LIMIT ?", st.PatientCursor, in.Batch)
++	prows, err := ldb.QueryContext(ctx, "SELECT patient_id, name, dob, sex, mrn, revision FROM patients_legacy WHERE patient_id >= ? ORDER BY patient_id LIMIT ?", st.PatientCursor, in.Batch)
+ 	if err != nil {
+ 		core.Fail(w, err)
+ 		return

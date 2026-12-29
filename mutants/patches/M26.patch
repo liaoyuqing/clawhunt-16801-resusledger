@@ -1,0 +1,11 @@
+--- a/internal/cutover/cutover.go
++++ b/internal/cutover/cutover.go
+@@ -692,7 +692,7 @@
+ 			allergies = append(allergies, map[string]any{"substance": subst, "reaction": reaction, "status": status})
+ 		}
+ 		_ = arows.Close()
+-		fields = map[string]any{"patient_id": patientID, "name": name, "dob": dob, "sex": sex, "mrn": mrn, "blood_type": blood.String, "encounters": encs, "allergies": allergies}
++		fields = map[string]any{"patient_id": patientID, "name": name, "dob": dob, "sex": sex, "mrn": mrn, "encounters": encs, "allergies": allergies}
+ 	case "billing":
+ 		encs, err := s.patientEncounters(ctx, patientID)
+ 		if err != nil {

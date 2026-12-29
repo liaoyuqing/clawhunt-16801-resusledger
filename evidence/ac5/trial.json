@@ -1,0 +1,116 @@
+{
+  "label": "model-trial-1",
+  "model": "DeepSeek Harness subagent trial-solver (the runtime does not expose a separate provider model string; recorded as a subagent of the same DeepSeek coding model family)",
+  "solver_context": "fresh subagent with no transcript of the author session; workspace contained only instruction.md, environment/services (starter skeleton with vendor) and environment/seed; no solution, checks, ops, evidence, mutants or compose files",
+  "prompt_sha256": "798ec62c353fa584bdf6f550ceabcc5667ed588dba56134d819329f62cf27e19",
+  "prompt_chars": 2270,
+  "started_at": "2026-12-29T13:24:58Z",
+  "ended_at": "2026-12-29T13:43:50Z",
+  "wait_ms": 1132000,
+  "exit_code": 0,
+  "workspace": "delivery/work/16801/trial/workspace (outside the delivery repo)",
+  "workspace_entries": [
+    "environment",
+    "instruction.md",
+    "trial-result.md",
+    "worklog.jsonl"
+  ],
+  "changed_files": [
+    "environment/services/internal/core/core.go",
+    "environment/services/internal/core/fields.go",
+    "environment/services/internal/cutover/cutover.go",
+    "environment/services/internal/cutover/migration.go",
+    "environment/services/internal/meds/meds.go",
+    "environment/services/internal/triage/triage.go"
+  ],
+  "outside_writes": [],
+  "diff_chars": 97169,
+  "diff_sha256": "f7bab492f69838f8860587189d32b8c301fa3ea5b020d8845d922f1075823bc2",
+  "trace_sha256": "fcbf40205a976006b90f0890908c6571dfb479648cf378733c19182bfd30a682",
+  "trace_lines": 11,
+  "result_sha256": "bf772ea8829eeffc13440ef593920c2a643418b9c1a984cc42e72db625dbe1e0",
+  "grade": {
+    "score": 11,
+    "total": 12,
+    "groups": [
+      {
+        "group": "G1",
+        "passed": true,
+        "checks": 16,
+        "checks_passed": 16
+      },
+      {
+        "group": "G2",
+        "passed": true,
+        "checks": 10,
+        "checks_passed": 10
+      },
+      {
+        "group": "G3",
+        "passed": true,
+        "checks": 9,
+        "checks_passed": 9
+      },
+      {
+        "group": "G4",
+        "passed": true,
+        "checks": 12,
+        "checks_passed": 12
+      },
+      {
+        "group": "G5",
+        "passed": true,
+        "checks": 13,
+        "checks_passed": 13
+      },
+      {
+        "group": "G6",
+        "passed": true,
+        "checks": 10,
+        "checks_passed": 10
+      },
+      {
+        "group": "G7",
+        "passed": true,
+        "checks": 9,
+        "checks_passed": 9
+      },
+      {
+        "group": "G8",
+        "passed": true,
+        "checks": 11,
+        "checks_passed": 11
+      },
+      {
+        "group": "G9",
+        "passed": true,
+        "checks": 13,
+        "checks_passed": 13
+      },
+      {
+        "group": "G10",
+        "passed": true,
+        "checks": 11,
+        "checks_passed": 11
+      },
+      {
+        "group": "G11",
+        "passed": true,
+        "checks": 8,
+        "checks_passed": 8
+      },
+      {
+        "group": "G12",
+        "passed": false,
+        "checks": 1,
+        "checks_passed": 0
+      }
+    ],
+    "failure": "G12: the trial migration handler response did not expose the top-level state object on the fourth run, so the grader raised KeyError and the group scored 0 (the other 11 groups passed all their checks)"
+  },
+  "injection_check": true,
+  "token_source": "the runtime exposes no token accounting for subagent runs; tokens are characters/4 estimates of the prompt (input) and of trace+result+diff (output)",
+  "tokens_in_est": 567,
+  "tokens_out_est": 26356,
+  "seal_note": "The sealed digest manifest was finalised after the trial artefact was collected. The grader, seeds, compose file, instruction, skeleton and reference were byte-identical from before the trial started; the only post-trial-start edits were to grading-adjacent tooling (trial_audit wording, the M27/M30 mutant definitions and summary, ops/bootcheck path handling, and the MySQL healthcheck), recorded in REVIEW.md."
+}

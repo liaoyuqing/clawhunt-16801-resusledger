@@ -1,0 +1,2878 @@
+--- a/environment/services/internal/core/core.go
++++ b/environment/services/internal/core/core.go
+@@ -165,7 +165,7 @@
+ // and that the zone is not locked by an in-flight transfer.
+ func CheckWritableZone(ctx context.Context, tx *sql.Tx, encounterID, zone string) error {
+ 	var current string
+-	err := tx.QueryRowContext(ctx, "SELECT current_zone FROM encounters WHERE encounter_id=$1", encounterID).Scan(&current)
++	err := tx.QueryRowContext(ctx, "SELECT current_zone FROM encounters WHERE encounter_id=$1 FOR UPDATE", encounterID).Scan(&current)
+ 	if errors.Is(err, sql.ErrNoRows) {
+ 		return Err(http.StatusNotFound, "encounter_not_found", encounterID)
+ 	}
+@@ -238,9 +238,9 @@
+ }
+ 
+ type AuditResult struct {
+-	OK          bool  `json:"ok"`
+-	Count       int64 `json:"count"`
+-	FirstBadSeq int64 `json:"first_bad_seq"`
++	OK          bool   `json:"ok"`
++	Count       int64  `json:"count"`
++	FirstBadSeq int64  `json:"first_bad_seq"`
+ 	Reason      string `json:"reason"`
+ }
+ 
+--- a/environment/services/internal/core/fields.go
++++ b/environment/services/internal/core/fields.go
+@@ -0,0 +1,143 @@
++package core
++
++import (
++	"encoding/json"
++	"io"
++	"net/http"
++	"strconv"
++	"strings"
++)
++
++// Fields decodes a request body as a JSON object. Unknown fields are tolerated;
++// domain handlers validate only the fields they own.
++func Fields(r *http.Request) (map[string]json.RawMessage, error) {
++	return decodeFields(r, false)
++}
++
++// FieldsOptional is Fields but permits an empty request body (for endpoints whose
++// body contains only optional fields).
++func FieldsOptional(r *http.Request) (map[string]json.RawMessage, error) {
++	return decodeFields(r, true)
++}
++
++func decodeFields(r *http.Request, allowEmpty bool) (map[string]json.RawMessage, error) {
++	dec := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
++	var m map[string]json.RawMessage
++	if err := dec.Decode(&m); err != nil {
++		if allowEmpty && err == io.EOF {
++			return map[string]json.RawMessage{}, nil
++		}
++		return nil, Err(http.StatusBadRequest, "invalid_json", err.Error())
++	}
++	if m == nil {
++		m = map[string]json.RawMessage{}
++	}
++	return m, nil
++}
++
++func rawIsNull(raw json.RawMessage) bool {
++	return strings.TrimSpace(string(raw)) == "null"
++}
++
++// StringField returns the string value, or present=false for an absent/null field.
++func StringField(m map[string]json.RawMessage, key string) (string, bool, error) {
++	raw, ok := m[key]
++	if !ok || rawIsNull(raw) {
++		return "", false, nil
++	}
++	var s string
++	if err := json.Unmarshal(raw, &s); err != nil {
++		return "", true, Err(http.StatusUnprocessableEntity, "invalid_field", key+" must be a string")
++	}
++	return s, true, nil
++}
++
++// RequiredStringField rejects both an absent and an empty string.
++func RequiredStringField(m map[string]json.RawMessage, key string) (string, error) {
++	s, ok, err := StringField(m, key)
++	if err != nil {
++		return "", err
++	}
++	if !ok {
++		return "", Err(http.StatusUnprocessableEntity, "missing_field", key)
++	}
++	if s == "" {
++		return "", Err(http.StatusUnprocessableEntity, "empty_field", key)
++	}
++	return s, nil
++}
++
++// EmptyField reports the standard empty_field error for a named field.
++func EmptyField(detail string) error {
++	return Err(http.StatusUnprocessableEntity, "empty_field", detail)
++}
++
++// MissingField reports the standard missing_field error for a named field.
++func MissingField(detail string) error {
++	return Err(http.StatusUnprocessableEntity, "missing_field", detail)
++}
++
++// IntFieldAs parses a strict JSON integer (a string, fraction or exponent is invalid).
++// detail is used in error details, allowing callers to report a nested path.
++func IntFieldAs(m map[string]json.RawMessage, key, detail string) (int, bool, error) {
++	raw, ok := m[key]
++	if !ok || rawIsNull(raw) {
++		return 0, false, nil
++	}
++	s := strings.TrimSpace(string(raw))
++	if strings.HasPrefix(s, "\"") {
++		var str string
++		if err := json.Unmarshal(raw, &str); err == nil && str == "" {
++			return 0, true, EmptyField(detail)
++		}
++		return 0, true, Err(http.StatusUnprocessableEntity, "invalid_field", detail+" must be an integer")
++	}
++	n, err := strconv.ParseInt(s, 10, 64)
++	if err != nil {
++		return 0, true, Err(http.StatusUnprocessableEntity, "invalid_field", detail+" must be an integer")
++	}
++	return int(n), true, nil
++}
++
++// IntField parses a strict JSON integer using the field name as the error detail.
++func IntField(m map[string]json.RawMessage, key string) (int, bool, error) {
++	return IntFieldAs(m, key, key)
++}
++
++// RequiredIntField parses a required strict integer.
++func RequiredIntField(m map[string]json.RawMessage, key string) (int, error) {
++	n, ok, err := IntField(m, key)
++	if err != nil {
++		return 0, err
++	}
++	if !ok {
++		return 0, MissingField(key)
++	}
++	return n, nil
++}
++
++// FloatFieldAs parses any JSON number (integer or fractional) but rejects strings and booleans.
++func FloatFieldAs(m map[string]json.RawMessage, key, detail string) (float64, bool, error) {
++	raw, ok := m[key]
++	if !ok || rawIsNull(raw) {
++		return 0, false, nil
++	}
++	s := strings.TrimSpace(string(raw))
++	if strings.HasPrefix(s, "\"") {
++		var str string
++		if err := json.Unmarshal(raw, &str); err == nil && str == "" {
++			return 0, true, EmptyField(detail)
++		}
++		return 0, true, Err(http.StatusUnprocessableEntity, "invalid_field", detail+" must be a number")
++	}
++	var f float64
++	if err := json.Unmarshal(raw, &f); err != nil {
++		return 0, true, Err(http.StatusUnprocessableEntity, "invalid_field", detail+" must be a number")
++	}
++	return f, true, nil
++}
++
++// FloatField parses any JSON number using the field name as the error detail.
++func FloatField(m map[string]json.RawMessage, key string) (float64, bool, error) {
++	return FloatFieldAs(m, key, key)
++}
+--- a/environment/services/internal/cutover/cutover.go
++++ b/environment/services/internal/cutover/cutover.go
+@@ -1,17 +1,832 @@
+ package cutover
+ 
+ import (
++	"database/sql"
++	"encoding/json"
++	"errors"
+ 	"net/http"
++	"strings"
++	"time"
+ 
+ 	"resusledger/internal/core"
+ )
+ 
+-// Register is the starter skeleton: every domain route answers 501 until the reference solution is applied.
++type handler struct{ app *core.App }
++
++// Register installs the G8-G12 routes.
+ func Register(mux *http.ServeMux, app *core.App) {
+-	nf := func(w http.ResponseWriter, r *http.Request) {
+-		core.WriteJSON(w, http.StatusNotImplemented, map[string]string{"error": "not_implemented"})
+-	}
+-	for _, p := range []string{"/critical", "/critical/", "/transfers", "/transfers/", "/patients/", "/audit/", "/migration/", "/cutover/"} {
+-		mux.HandleFunc(p, nf)
+-	}
+-}
++	h := &handler{app: app}
++	mux.HandleFunc("/critical", h.critical)
++	mux.HandleFunc("/critical/", h.critical)
++	mux.HandleFunc("/transfers", h.transfers)
++	mux.HandleFunc("/transfers/", h.transfers)
++	mux.HandleFunc("/patients/", h.patients)
++	mux.HandleFunc("/audit/", h.audit)
++	mux.HandleFunc("/migration/", h.migration)
++}
++
++func pathParts(p string) []string {
++	return strings.Split(strings.Trim(p, "/"), "/")
++}
++
++func tsString(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
++
++func methodNotAllowed(w http.ResponseWriter) {
++	core.WriteJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method_not_allowed", "detail": "method not allowed"})
++}
++
++func parseRequiredUTC(m map[string]json.RawMessage, key string) (time.Time, error) {
++	s, err := core.RequiredStringField(m, key)
++	if err != nil {
++		return time.Time{}, err
++	}
++	return core.ParseUTC(s)
++}
++
++func parseOptionalUTC(m map[string]json.RawMessage, key string) (time.Time, bool, error) {
++	s, present, err := core.StringField(m, key)
++	if err != nil {
++		return time.Time{}, false, err
++	}
++	if !present {
++		return time.Time{}, false, nil
++	}
++	t, err := core.ParseUTC(s)
++	if err != nil {
++		return time.Time{}, true, err
++	}
++	return t, true, nil
++}
++
++func nullableString(v sql.NullString) *string {
++	if !v.Valid {
++		return nil
++	}
++	s := v.String
++	return &s
++}
++
++func nullableTimeString(v sql.NullTime) *string {
++	if !v.Valid {
++		return nil
++	}
++	s := tsString(v.Time)
++	return &s
++}
++
++// ---- G8 critical values ----
++
++type criticalRow struct {
++	ID          string  `json:"id"`
++	EncounterID string  `json:"encounter_id"`
++	Analyte     string  `json:"analyte"`
++	Value       string  `json:"value"`
++	NotifiedTo  string  `json:"notified_to"`
++	CreatedAt   string  `json:"created_at"`
++	AckBy       *string `json:"ack_by"`
++	AckAt       *string `json:"ack_at"`
++	EscalatedAt *string `json:"escalated_at"`
++	EscalatedTo *string `json:"escalated_to"`
++	created     time.Time
++}
++
++const criticalColumns = "id, encounter_id, analyte, value, notified_to, created_at, ack_by, ack_at, escalated_at, escalated_to"
++
++func scanCritical(scanner interface{ Scan(...any) error }) (criticalRow, error) {
++	var row criticalRow
++	var created time.Time
++	var ackBy, escalatedTo sql.NullString
++	var ackAt, escalatedAt sql.NullTime
++	err := scanner.Scan(&row.ID, &row.EncounterID, &row.Analyte, &row.Value, &row.NotifiedTo, &created, &ackBy, &ackAt, &escalatedAt, &escalatedTo)
++	if err != nil {
++		return row, err
++	}
++	row.created = created
++	row.CreatedAt = tsString(created)
++	row.AckBy = nullableString(ackBy)
++	row.AckAt = nullableTimeString(ackAt)
++	row.EscalatedAt = nullableTimeString(escalatedAt)
++	row.EscalatedTo = nullableString(escalatedTo)
++	return row, nil
++}
++
++type criticalEvent struct {
++	ID     int64           `json:"id"`
++	Event  string          `json:"event"`
++	Actor  string          `json:"actor"`
++	At     string          `json:"at"`
++	Detail json.RawMessage `json:"detail"`
++}
++
++func requiredTextValue(m map[string]json.RawMessage, key string) (string, error) {
++	raw, ok := m[key]
++	if !ok || strings.TrimSpace(string(raw)) == "null" {
++		return "", core.MissingField(key)
++	}
++	s := strings.TrimSpace(string(raw))
++	if strings.HasPrefix(s, "\"") {
++		var v string
++		if err := json.Unmarshal(raw, &v); err != nil {
++			return "", core.Err(http.StatusUnprocessableEntity, "invalid_field", key+" must be a string or number")
++		}
++		if v == "" {
++			return "", core.EmptyField(key)
++		}
++		return v, nil
++	}
++	var num json.Number
++	if err := json.Unmarshal(raw, &num); err != nil {
++		return "", core.Err(http.StatusUnprocessableEntity, "invalid_field", key+" must be a string or number")
++	}
++	return num.String(), nil
++}
++
++func (h *handler) critical(w http.ResponseWriter, r *http.Request) {
++	if _, err := core.ActorID(r); err != nil {
++		core.Fail(w, err)
++		return
++	}
++	parts := pathParts(r.URL.Path)
++	var err error
++	switch {
++	case len(parts) == 1 && r.Method == http.MethodPost:
++		err = h.createCritical(w, r)
++	case len(parts) == 2 && parts[1] == "sweep" && r.Method == http.MethodPost:
++		err = h.sweepCritical(w, r)
++	case len(parts) == 2 && r.Method == http.MethodGet:
++		err = h.getCritical(w, r, parts[1])
++	case len(parts) == 3 && parts[2] == "ack" && r.Method == http.MethodPost:
++		err = h.ackCritical(w, r, parts[1])
++	case r.Method != http.MethodGet && r.Method != http.MethodPost:
++		methodNotAllowed(w)
++		return
++	default:
++		err = core.Err(http.StatusNotFound, "critical_not_found", "unknown critical route")
++	}
++	if err != nil {
++		core.Fail(w, err)
++	}
++}
++
++func (h *handler) createCritical(w http.ResponseWriter, r *http.Request) error {
++	actor, _, err := core.RequireRole(r, "physician", "nurse")
++	if err != nil {
++		return err
++	}
++	m, err := core.Fields(r)
++	if err != nil {
++		return err
++	}
++	encounter, err := core.RequiredStringField(m, "encounter_id")
++	if err != nil {
++		return err
++	}
++	analyte, err := core.RequiredStringField(m, "analyte")
++	if err != nil {
++		return err
++	}
++	value, err := requiredTextValue(m, "value")
++	if err != nil {
++		return err
++	}
++	notifiedTo, err := core.RequiredStringField(m, "notified_to")
++	if err != nil {
++		return err
++	}
++	at, present, err := parseOptionalUTC(m, "at")
++	if err != nil {
++		return err
++	}
++	if !present {
++		at = time.Now().UTC()
++	}
++	id, idPresent, err := core.StringField(m, "id")
++	if err != nil {
++		return err
++	}
++	if !idPresent || id == "" {
++		id = core.NewID("crit")
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	if _, err := tx.ExecContext(ctx, "INSERT INTO critical_values(id, encounter_id, analyte, value, notified_to, created_at) VALUES ($1,$2,$3,$4,$5,$6)", id, encounter, analyte, value, notifiedTo, at); err != nil {
++		return err
++	}
++	detail := core.MustJSON(map[string]any{"notified_to": notifiedTo})
++	if _, err := tx.ExecContext(ctx, "INSERT INTO critical_events(value_id, event, actor, at, detail) VALUES ($1,$2,$3,$4,$5::jsonb)", id, "notified", actor, at, string(detail)); err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "critical.notified", id, map[string]any{"id": id, "encounter_id": encounter, "analyte": analyte, "value": value, "notified_to": notifiedTo}); err != nil {
++		return err
++	}
++	row, err := scanCritical(tx.QueryRowContext(ctx, "SELECT "+criticalColumns+" FROM critical_values WHERE id=$1", id))
++	if err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusCreated, row)
++	return nil
++}
++
++func (h *handler) ackCritical(w http.ResponseWriter, r *http.Request, id string) error {
++	actor, _, err := core.RequireRole(r, "physician", "nurse")
++	if err != nil {
++		return err
++	}
++	m, err := core.FieldsOptional(r)
++	if err != nil {
++		return err
++	}
++	ackAt, hasAt, err := parseOptionalUTC(m, "at")
++	if err != nil {
++		return err
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	row, err := scanCritical(tx.QueryRowContext(ctx, "SELECT "+criticalColumns+" FROM critical_values WHERE id=$1 FOR UPDATE", id))
++	if errors.Is(err, sql.ErrNoRows) {
++		return core.Err(http.StatusNotFound, "critical_not_found", id)
++	}
++	if err != nil {
++		return err
++	}
++	if row.NotifiedTo != actor {
++		if err := core.Audit(ctx, tx, actor, "critical.acked", id, map[string]any{"id": id, "denied": true, "reason": "not_recipient", "notified_to": row.NotifiedTo}); err != nil {
++			return err
++		}
++		if err := tx.Commit(); err != nil {
++			return err
++		}
++		return core.Err(http.StatusForbidden, "not_recipient", "only the notified recipient may acknowledge")
++	}
++	if row.EscalatedAt != nil {
++		return core.Err(http.StatusConflict, "already_escalated", "critical value has already been escalated")
++	}
++	if row.AckBy != nil && *row.AckBy == actor {
++		if err := tx.Commit(); err != nil {
++			return err
++		}
++		core.WriteJSON(w, http.StatusOK, map[string]any{"duplicate": true})
++		return nil
++	}
++	if !hasAt {
++		ackAt = time.Now().UTC()
++	}
++	if ackAt.Before(row.created) {
++		return core.Err(http.StatusUnprocessableEntity, "ack_before_notify", "acknowledgement cannot precede notification")
++	}
++	if ackAt.After(row.created.Add(15 * time.Minute)) {
++		return core.Err(http.StatusConflict, "ack_window_expired", "acknowledgement window has expired")
++	}
++	if _, err := tx.ExecContext(ctx, "UPDATE critical_values SET ack_by=$2, ack_at=$3 WHERE id=$1", id, actor, ackAt); err != nil {
++		return err
++	}
++	detail := core.MustJSON(map[string]any{"ack_by": actor})
++	if _, err := tx.ExecContext(ctx, "INSERT INTO critical_events(value_id, event, actor, at, detail) VALUES ($1,$2,$3,$4,$5::jsonb)", id, "acked", actor, ackAt, string(detail)); err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "critical.acked", id, map[string]any{"id": id, "ack_by": actor, "ack_at": tsString(ackAt)}); err != nil {
++		return err
++	}
++	updated, err := scanCritical(tx.QueryRowContext(ctx, "SELECT "+criticalColumns+" FROM critical_values WHERE id=$1", id))
++	if err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, map[string]any{"duplicate": false, "critical": updated})
++	return nil
++}
++
++func (h *handler) sweepCritical(w http.ResponseWriter, r *http.Request) error {
++	actor, _, err := core.RequireRole(r, "physician", "nurse", "auditor")
++	if err != nil {
++		return err
++	}
++	m, err := core.Fields(r)
++	if err != nil {
++		return err
++	}
++	now, err := parseRequiredUTC(m, "now")
++	if err != nil {
++		return err
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	rows, err := tx.QueryContext(ctx, "SELECT "+criticalColumns+" FROM critical_values WHERE ack_by IS NULL AND escalated_at IS NULL AND created_at + make_interval(mins => 15) < $1 ORDER BY id ASC FOR UPDATE", now)
++	if err != nil {
++		return err
++	}
++	rowsToEscalate := make([]criticalRow, 0)
++	for rows.Next() {
++		row, err := scanCritical(rows)
++		if err != nil {
++			rows.Close()
++			return err
++		}
++		rowsToEscalate = append(rowsToEscalate, row)
++	}
++	if err := rows.Err(); err != nil {
++		rows.Close()
++		return err
++	}
++	_ = rows.Close()
++	ids := make([]string, 0, len(rowsToEscalate))
++	for _, row := range rowsToEscalate {
++		var escalatedAt time.Time
++		if err := tx.QueryRowContext(ctx, "UPDATE critical_values SET escalated_at=created_at + make_interval(mins => 15), escalated_to=$2 WHERE id=$1 RETURNING escalated_at", row.ID, "rapid_response").Scan(&escalatedAt); err != nil {
++			return err
++		}
++		detail := core.MustJSON(map[string]any{"escalated_to": "rapid_response", "swept_by": actor})
++		if _, err := tx.ExecContext(ctx, "INSERT INTO critical_events(value_id, event, actor, at, detail) VALUES ($1,$2,$3,$4,$5::jsonb)", row.ID, "escalated", "system", escalatedAt, string(detail)); err != nil {
++			return err
++		}
++		if err := core.Audit(ctx, tx, actor, "critical.escalated", row.ID, map[string]any{"id": row.ID, "escalated_at": tsString(escalatedAt), "escalated_to": "rapid_response"}); err != nil {
++			return err
++		}
++		ids = append(ids, row.ID)
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, map[string]any{"escalated": len(ids), "ids": ids})
++	return nil
++}
++
++func (h *handler) getCritical(w http.ResponseWriter, r *http.Request, id string) error {
++	row, err := scanCritical(h.app.DB.QueryRowContext(r.Context(), "SELECT "+criticalColumns+" FROM critical_values WHERE id=$1", id))
++	if errors.Is(err, sql.ErrNoRows) {
++		return core.Err(http.StatusNotFound, "critical_not_found", id)
++	}
++	if err != nil {
++		return err
++	}
++	rows, err := h.app.DB.QueryContext(r.Context(), "SELECT id, event, actor, at, detail FROM critical_events WHERE value_id=$1 ORDER BY id ASC", id)
++	if err != nil {
++		return err
++	}
++	defer rows.Close()
++	events := make([]criticalEvent, 0)
++	for rows.Next() {
++		var ev criticalEvent
++		var at time.Time
++		var detail []byte
++		if err := rows.Scan(&ev.ID, &ev.Event, &ev.Actor, &at, &detail); err != nil {
++			return err
++		}
++		ev.At = tsString(at)
++		ev.Detail = append(json.RawMessage(nil), detail...)
++		events = append(events, ev)
++	}
++	if err := rows.Err(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, map[string]any{"critical": row, "events": events})
++	return nil
++}
++
++// ---- G9 transfers ----
++
++type transferRow struct {
++	ID           string  `json:"id"`
++	EncounterID  string  `json:"encounter_id"`
++	FromZone     string  `json:"from_zone"`
++	ToZone       string  `json:"to_zone"`
++	Status       string  `json:"status"`
++	RequestedBy  string  `json:"requested_by"`
++	FromSignedBy *string `json:"from_signed_by"`
++	FromSignedAt *string `json:"from_signed_at"`
++	ToSignedBy   *string `json:"to_signed_by"`
++	ToSignedAt   *string `json:"to_signed_at"`
++	CreatedAt    string  `json:"created_at"`
++}
++
++const transferColumns = "id, encounter_id, from_zone, to_zone, status, requested_by, from_signed_by, from_signed_at, to_signed_by, to_signed_at, created_at"
++
++func scanTransfer(scanner interface{ Scan(...any) error }) (transferRow, error) {
++	var row transferRow
++	var fromBy, toBy sql.NullString
++	var fromAt, toAt sql.NullTime
++	var created time.Time
++	err := scanner.Scan(&row.ID, &row.EncounterID, &row.FromZone, &row.ToZone, &row.Status, &row.RequestedBy, &fromBy, &fromAt, &toBy, &toAt, &created)
++	if err != nil {
++		return row, err
++	}
++	row.FromSignedBy = nullableString(fromBy)
++	row.FromSignedAt = nullableTimeString(fromAt)
++	row.ToSignedBy = nullableString(toBy)
++	row.ToSignedAt = nullableTimeString(toAt)
++	row.CreatedAt = tsString(created)
++	return row, nil
++}
++
++func (h *handler) transfers(w http.ResponseWriter, r *http.Request) {
++	if _, err := core.ActorID(r); err != nil {
++		core.Fail(w, err)
++		return
++	}
++	parts := pathParts(r.URL.Path)
++	var err error
++	switch {
++	case len(parts) == 1 && r.Method == http.MethodPost:
++		err = h.createTransfer(w, r)
++	case len(parts) == 2 && r.Method == http.MethodGet:
++		err = h.getTransfer(w, r, parts[1])
++	case len(parts) == 3 && parts[2] == "sign-from" && r.Method == http.MethodPost:
++		err = h.signFrom(w, r, parts[1])
++	case len(parts) == 3 && parts[2] == "sign-to" && r.Method == http.MethodPost:
++		err = h.signTo(w, r, parts[1])
++	case r.Method != http.MethodGet && r.Method != http.MethodPost:
++		methodNotAllowed(w)
++		return
++	default:
++		err = core.Err(http.StatusNotFound, "transfer_not_found", "unknown transfer route")
++	}
++	if err != nil {
++		core.Fail(w, err)
++	}
++}
++
++func (h *handler) createTransfer(w http.ResponseWriter, r *http.Request) error {
++	actor, _, err := core.RequireRole(r, "physician", "nurse")
++	if err != nil {
++		return err
++	}
++	m, err := core.Fields(r)
++	if err != nil {
++		return err
++	}
++	encounter, err := core.RequiredStringField(m, "encounter_id")
++	if err != nil {
++		return err
++	}
++	toZone, err := core.RequiredStringField(m, "to_zone")
++	if err != nil {
++		return err
++	}
++	id, idPresent, err := core.StringField(m, "id")
++	if err != nil {
++		return err
++	}
++	if !idPresent || id == "" {
++		id = core.NewID("transfer")
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	var fromZone string
++	err = tx.QueryRowContext(ctx, "SELECT current_zone FROM encounters WHERE encounter_id=$1 FOR UPDATE", encounter).Scan(&fromZone)
++	if errors.Is(err, sql.ErrNoRows) {
++		return core.Err(http.StatusNotFound, "encounter_not_found", encounter)
++	}
++	if err != nil {
++		return err
++	}
++	var active int
++	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM transfers WHERE encounter_id=$1 AND status IN ($2,$3)", encounter, "pending_from", "pending_to").Scan(&active); err != nil {
++		return err
++	}
++	if active > 0 {
++		return core.Err(http.StatusConflict, "transfer_active", "an active transfer already exists for this encounter")
++	}
++	if _, err := tx.ExecContext(ctx, "INSERT INTO transfers(id, encounter_id, from_zone, to_zone, status, requested_by) VALUES ($1,$2,$3,$4,$5,$6)", id, encounter, fromZone, toZone, "pending_from", actor); err != nil {
++		return err
++	}
++	row, err := scanTransfer(tx.QueryRowContext(ctx, "SELECT "+transferColumns+" FROM transfers WHERE id=$1", id))
++	if err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "transfer.requested", id, map[string]any{"id": id, "encounter_id": encounter, "from_zone": fromZone, "to_zone": toZone}); err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusCreated, row)
++	return nil
++}
++
++func (h *handler) getTransfer(w http.ResponseWriter, r *http.Request, id string) error {
++	row, err := scanTransfer(h.app.DB.QueryRowContext(r.Context(), "SELECT "+transferColumns+" FROM transfers WHERE id=$1", id))
++	if errors.Is(err, sql.ErrNoRows) {
++		return core.Err(http.StatusNotFound, "transfer_not_found", id)
++	}
++	if err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, row)
++	return nil
++}
++
++func (h *handler) signFrom(w http.ResponseWriter, r *http.Request, id string) error {
++	actor, _, err := core.RequireRole(r, "physician", "nurse")
++	if err != nil {
++		return err
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	row, err := scanTransfer(tx.QueryRowContext(ctx, "SELECT "+transferColumns+" FROM transfers WHERE id=$1 FOR UPDATE", id))
++	if errors.Is(err, sql.ErrNoRows) {
++		return core.Err(http.StatusNotFound, "transfer_not_found", id)
++	}
++	if err != nil {
++		return err
++	}
++	if row.Status != "pending_from" {
++		return core.Err(http.StatusConflict, "invalid_transition", "transfer must be pending_from to sign from")
++	}
++	if row.RequestedBy == actor {
++		return core.Err(http.StatusConflict, "same_actor", "requester cannot sign the transfer")
++	}
++	now := time.Now().UTC()
++	if _, err := tx.ExecContext(ctx, "UPDATE transfers SET status=$2, from_signed_by=$3, from_signed_at=$4 WHERE id=$1", id, "pending_to", actor, now); err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "transfer.from_signed", id, map[string]any{"id": id, "from_signed_by": actor}); err != nil {
++		return err
++	}
++	updated, err := scanTransfer(tx.QueryRowContext(ctx, "SELECT "+transferColumns+" FROM transfers WHERE id=$1", id))
++	if err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, updated)
++	return nil
++}
++
++func (h *handler) signTo(w http.ResponseWriter, r *http.Request, id string) error {
++	actor, _, err := core.RequireRole(r, "physician", "nurse")
++	if err != nil {
++		return err
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	row, err := scanTransfer(tx.QueryRowContext(ctx, "SELECT "+transferColumns+" FROM transfers WHERE id=$1 FOR UPDATE", id))
++	if errors.Is(err, sql.ErrNoRows) {
++		return core.Err(http.StatusNotFound, "transfer_not_found", id)
++	}
++	if err != nil {
++		return err
++	}
++	if row.Status != "pending_to" {
++		return core.Err(http.StatusConflict, "invalid_transition", "transfer must be pending_to and signed from first")
++	}
++	if row.RequestedBy == actor || (row.FromSignedBy != nil && *row.FromSignedBy == actor) {
++		return core.Err(http.StatusConflict, "same_actor", "receiver must differ from requester and sign-from signer")
++	}
++	now := time.Now().UTC()
++	if _, err := tx.ExecContext(ctx, "UPDATE transfers SET status=$2, to_signed_by=$3, to_signed_at=$4 WHERE id=$1", id, "completed", actor, now); err != nil {
++		return err
++	}
++	if _, err := tx.ExecContext(ctx, "UPDATE encounters SET current_zone=$2 WHERE encounter_id=$1", row.EncounterID, row.ToZone); err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "transfer.completed", id, map[string]any{"id": id, "encounter_id": row.EncounterID, "from_zone": row.FromZone, "to_zone": row.ToZone, "to_signed_by": actor}); err != nil {
++		return err
++	}
++	updated, err := scanTransfer(tx.QueryRowContext(ctx, "SELECT "+transferColumns+" FROM transfers WHERE id=$1", id))
++	if err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, updated)
++	return nil
++}
++
++// ---- G10 minimum disclosure ----
++
++func disclosureKind(role, purpose string) (string, bool) {
++	switch {
++	case (role == "physician" || role == "nurse") && purpose == "treatment":
++		return "treatment", true
++	case role == "billing" && purpose == "billing":
++		return "billing", true
++	case role == "researcher" && purpose == "research":
++		return "research", true
++	case role == "auditor" && purpose == "audit":
++		return "audit", true
++	default:
++		return "", false
++	}
++}
++
++func (h *handler) patients(w http.ResponseWriter, r *http.Request) {
++	actor, err := core.ActorID(r)
++	if err != nil {
++		core.Fail(w, err)
++		return
++	}
++	parts := pathParts(r.URL.Path)
++	if len(parts) != 3 || parts[2] != "disclosure" || r.Method != http.MethodGet {
++		core.Fail(w, core.Err(http.StatusNotFound, "not_found", "unknown patient route"))
++		return
++	}
++	patientID := parts[1]
++	purpose := strings.TrimSpace(r.URL.Query().Get("purpose"))
++	if purpose == "" {
++		core.Fail(w, core.Err(http.StatusUnprocessableEntity, "missing_purpose", "purpose query parameter is required"))
++		return
++	}
++	role := core.Role(r)
++	kind, allowed := disclosureKind(role, purpose)
++	if !allowed {
++		if err := h.recordAccess(r, actor, role, purpose, patientID, "denied", []string{}); err != nil {
++			core.Fail(w, err)
++			return
++		}
++		core.Fail(w, core.Err(http.StatusForbidden, "forbidden_purpose", "role and purpose pair is not permitted"))
++		return
++	}
++	fields, fieldNames, found, err := h.disclosureFields(r, patientID, kind)
++	if err != nil {
++		core.Fail(w, err)
++		return
++	}
++	if !found {
++		if err := h.recordAccess(r, actor, role, purpose, patientID, "denied", []string{}); err != nil {
++			core.Fail(w, err)
++			return
++		}
++		core.Fail(w, core.Err(http.StatusNotFound, "patient_not_found", patientID))
++		return
++	}
++	if err := h.recordAccess(r, actor, role, purpose, patientID, "allowed", fieldNames); err != nil {
++		core.Fail(w, err)
++		return
++	}
++	core.WriteJSON(w, http.StatusOK, map[string]any{"fields": fields})
++}
++
++func (h *handler) recordAccess(r *http.Request, actor, role, purpose, patientID, outcome string, fieldNames []string) error {
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	fieldsJSON := string(core.MustJSON(fieldNames))
++	if _, err := tx.ExecContext(ctx, "INSERT INTO access_log(actor_id, role, purpose, patient_id, outcome, fields) VALUES ($1,$2,$3,$4,$5,$6::jsonb)", actor, role, purpose, patientID, outcome, fieldsJSON); err != nil {
++		return err
++	}
++	action := "access." + outcome
++	if err := core.Audit(ctx, tx, actor, action, patientID, map[string]any{"role": role, "purpose": purpose, "outcome": outcome, "fields": fieldNames}); err != nil {
++		return err
++	}
++	return tx.Commit()
++}
++
++func (h *handler) disclosureFields(r *http.Request, patientID, kind string) (map[string]any, []string, bool, error) {
++	ctx := r.Context()
++	var name, dobText, sex, mrn string
++	var blood sql.NullString
++	err := h.app.DB.QueryRowContext(ctx, "SELECT name, to_char(dob, $2), sex, mrn, blood_type FROM patients WHERE patient_id=$1", patientID, "YYYY-MM-DD").Scan(&name, &dobText, &sex, &mrn, &blood)
++	if errors.Is(err, sql.ErrNoRows) {
++		return nil, nil, false, nil
++	}
++	if err != nil {
++		return nil, nil, false, err
++	}
++	var bloodType any
++	if blood.Valid {
++		bloodType = blood.String
++	}
++	if kind == "research" || kind == "audit" {
++		var count int
++		if err := h.app.DB.QueryRowContext(ctx, "SELECT count(*) FROM encounters WHERE patient_id=$1", patientID).Scan(&count); err != nil {
++			return nil, nil, false, err
++		}
++		if kind == "audit" {
++			return map[string]any{"patient_id": patientID, "encounter_count": count}, []string{"patient_id", "encounter_count"}, true, nil
++		}
++		dob, err := time.Parse("2006-01-02", dobText)
++		if err != nil {
++			return nil, nil, false, err
++		}
++		cutoff := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
++		age := cutoff.Year() - dob.Year()
++		if cutoff.Month() < dob.Month() || (cutoff.Month() == dob.Month() && cutoff.Day() < dob.Day()) {
++			age--
++		}
++		ageBand := "65+"
++		switch {
++		case age <= 17:
++			ageBand = "0-17"
++		case age <= 39:
++			ageBand = "18-39"
++		case age <= 64:
++			ageBand = "40-64"
++		}
++		pseudo := core.SHA256Hex([]byte("resus-pseudo:" + patientID))[:16]
++		return map[string]any{"subject_pseudo": pseudo, "age_band": ageBand, "sex": sex, "encounter_count": count}, []string{"subject_pseudo", "age_band", "sex", "encounter_count"}, true, nil
++	}
++	if kind == "billing" {
++		rows, err := h.app.DB.QueryContext(ctx, "SELECT encounter_id, arrival_ts FROM encounters WHERE patient_id=$1 ORDER BY arrival_ts ASC, encounter_id ASC", patientID)
++		if err != nil {
++			return nil, nil, false, err
++		}
++		defer rows.Close()
++		encounters := make([]map[string]any, 0)
++		for rows.Next() {
++			var enc string
++			var arrival time.Time
++			if err := rows.Scan(&enc, &arrival); err != nil {
++				return nil, nil, false, err
++			}
++			encounters = append(encounters, map[string]any{"encounter_id": enc, "arrival_ts": tsString(arrival)})
++		}
++		if err := rows.Err(); err != nil {
++			return nil, nil, false, err
++		}
++		fields := map[string]any{"patient_id": patientID, "name": name, "dob": dobText, "mrn": mrn, "encounters": encounters}
++		return fields, []string{"patient_id", "name", "dob", "mrn", "encounters"}, true, nil
++	}
++	rows, err := h.app.DB.QueryContext(ctx, "SELECT encounter_id, arrival_ts, current_zone FROM encounters WHERE patient_id=$1 ORDER BY arrival_ts ASC, encounter_id ASC", patientID)
++	if err != nil {
++		return nil, nil, false, err
++	}
++	encounters := make([]map[string]any, 0)
++	for rows.Next() {
++		var enc, zone string
++		var arrival time.Time
++		if err := rows.Scan(&enc, &arrival, &zone); err != nil {
++			rows.Close()
++			return nil, nil, false, err
++		}
++		encounters = append(encounters, map[string]any{"encounter_id": enc, "arrival_ts": tsString(arrival), "current_zone": zone})
++	}
++	if err := rows.Err(); err != nil {
++		rows.Close()
++		return nil, nil, false, err
++	}
++	_ = rows.Close()
++	allergyRows, err := h.app.DB.QueryContext(ctx, "SELECT DISTINCT ON (lower(substance)) substance, reaction, status FROM allergy_versions WHERE encounter_id IN (SELECT encounter_id FROM encounters WHERE patient_id=$1) ORDER BY lower(substance), version DESC", patientID)
++	if err != nil {
++		return nil, nil, false, err
++	}
++	allergies := make([]map[string]any, 0)
++	for allergyRows.Next() {
++		var substance, reaction, status string
++		if err := allergyRows.Scan(&substance, &reaction, &status); err != nil {
++			allergyRows.Close()
++			return nil, nil, false, err
++		}
++		allergies = append(allergies, map[string]any{"substance": substance, "reaction": reaction, "status": status})
++	}
++	if err := allergyRows.Err(); err != nil {
++		allergyRows.Close()
++		return nil, nil, false, err
++	}
++	_ = allergyRows.Close()
++	fields := map[string]any{"patient_id": patientID, "name": name, "dob": dobText, "sex": sex, "mrn": mrn, "blood_type": bloodType, "encounters": encounters, "allergies": allergies}
++	return fields, []string{"patient_id", "name", "dob", "sex", "mrn", "blood_type", "encounters", "allergies"}, true, nil
++}
++
++// ---- G11 audit verification ----
++
++func (h *handler) audit(w http.ResponseWriter, r *http.Request) {
++	if _, _, err := core.RequireRole(r, "auditor", "admin"); err != nil {
++		core.Fail(w, err)
++		return
++	}
++	parts := pathParts(r.URL.Path)
++	if len(parts) != 2 || parts[1] != "verify" || r.Method != http.MethodGet {
++		methodNotAllowed(w)
++		return
++	}
++	res, err := core.VerifyAudit(r.Context(), h.app.DB)
++	if err != nil {
++		core.Fail(w, err)
++		return
++	}
++	core.WriteJSON(w, http.StatusOK, res)
++}
+--- a/environment/services/internal/cutover/migration.go
++++ b/environment/services/internal/cutover/migration.go
+@@ -0,0 +1,527 @@
++package cutover
++
++import (
++	"context"
++	"database/sql"
++	"net/http"
++	"sort"
++	"strconv"
++	"strings"
++	"time"
++
++	"resusledger/internal/core"
++)
++
++type migrationState struct {
++	ID                 int     `json:"id"`
++	PatientCursor      string  `json:"patient_cursor"`
++	EncounterCursor    string  `json:"encounter_cursor"`
++	PatientsMigrated   int64   `json:"patients_migrated"`
++	EncountersMigrated int64   `json:"encounters_migrated"`
++	Completed          bool    `json:"completed"`
++	LastReconcileOK    bool    `json:"last_reconcile_ok"`
++	LastReconcileAt    *string `json:"last_reconcile_at"`
++	Cutover            bool    `json:"cutover"`
++}
++
++const stateColumns = "id, patient_cursor, encounter_cursor, patients_migrated, encounters_migrated, completed, last_reconcile_ok, last_reconcile_at, cutover"
++
++func scanState(scanner interface{ Scan(...any) error }) (migrationState, error) {
++	var st migrationState
++	var lastAt sql.NullString
++	err := scanner.Scan(&st.ID, &st.PatientCursor, &st.EncounterCursor, &st.PatientsMigrated, &st.EncountersMigrated, &st.Completed, &st.LastReconcileOK, &lastAt, &st.Cutover)
++	if err != nil {
++		return st, err
++	}
++	if lastAt.Valid {
++		v := lastAt.String
++		st.LastReconcileAt = &v
++	}
++	return st, nil
++}
++
++type legacyPatient struct {
++	ID       string
++	Name     string
++	DOB      string
++	Sex      string
++	MRN      string
++	Revision int
++	Hash     string
++}
++
++type legacyEncounter struct {
++	ID        string
++	PatientID string
++	Arrival   string
++	Zone      string
++	Acuity    int
++	Note      string
++	Revision  int
++	Hash      string
++}
++
++func hashPatient(id, name, dob, sex, mrn string, revision int) string {
++	payload := strings.Join([]string{id, name, dob, sex, mrn, strconv.Itoa(revision)}, "\x1f")
++	return core.SHA256Hex([]byte(payload))
++}
++
++func hashEncounter(id, patientID, arrival, zone string, acuity int, note string, revision int) string {
++	payload := strings.Join([]string{id, patientID, arrival, zone, strconv.Itoa(acuity), note, strconv.Itoa(revision)}, "\x1f")
++	return core.SHA256Hex([]byte(payload))
++}
++
++func queryLegacyPatients(ctx context.Context, my *sql.DB, cursor string, limit int, all bool) ([]legacyPatient, error) {
++	q := "SELECT patient_id, name, DATE_FORMAT(dob, ?), sex, mrn, revision FROM patients_legacy WHERE patient_id > ? ORDER BY patient_id ASC"
++	args := []any{"%Y-%m-%d", cursor}
++	if !all {
++		q += " LIMIT ?"
++		args = append(args, limit)
++	}
++	rows, err := my.QueryContext(ctx, q, args...)
++	if err != nil {
++		return nil, err
++	}
++	defer rows.Close()
++	out := make([]legacyPatient, 0)
++	for rows.Next() {
++		var p legacyPatient
++		if err := rows.Scan(&p.ID, &p.Name, &p.DOB, &p.Sex, &p.MRN, &p.Revision); err != nil {
++			return nil, err
++		}
++		p.Hash = hashPatient(p.ID, p.Name, p.DOB, p.Sex, p.MRN, p.Revision)
++		out = append(out, p)
++	}
++	if err := rows.Err(); err != nil {
++		return nil, err
++	}
++	return out, nil
++}
++
++func queryLegacyEncounters(ctx context.Context, my *sql.DB, cursor string, limit int, all bool) ([]legacyEncounter, error) {
++	q := "SELECT enc_id, patient_id, DATE_FORMAT(arrival_ts, ?), zone, acuity, note, revision FROM encounters_legacy WHERE enc_id > ? ORDER BY enc_id ASC"
++	args := []any{"%Y-%m-%dT%H:%i:%s", cursor}
++	if !all {
++		q += " LIMIT ?"
++		args = append(args, limit)
++	}
++	rows, err := my.QueryContext(ctx, q, args...)
++	if err != nil {
++		return nil, err
++	}
++	defer rows.Close()
++	out := make([]legacyEncounter, 0)
++	for rows.Next() {
++		var e legacyEncounter
++		var arrival string
++		if err := rows.Scan(&e.ID, &e.PatientID, &arrival, &e.Zone, &e.Acuity, &e.Note, &e.Revision); err != nil {
++			return nil, err
++		}
++		e.Arrival = arrival + "Z"
++		e.Hash = hashEncounter(e.ID, e.PatientID, e.Arrival, e.Zone, e.Acuity, e.Note, e.Revision)
++		out = append(out, e)
++	}
++	if err := rows.Err(); err != nil {
++		return nil, err
++	}
++	return out, nil
++}
++
++type reconcileCounts struct {
++	SourcePatients   int `json:"source_patients"`
++	TargetPatients   int `json:"target_patients"`
++	SourceEncounters int `json:"source_encounters"`
++	TargetEncounters int `json:"target_encounters"`
++}
++
++type reconcileResult struct {
++	OK         bool            `json:"ok"`
++	Counts     reconcileCounts `json:"counts"`
++	Missing    []string        `json:"missing"`
++	Extra      []string        `json:"extra"`
++	Mismatched []string        `json:"mismatched"`
++}
++
++func computeReconcile(ctx context.Context, tx *sql.Tx, my *sql.DB) (reconcileResult, error) {
++	res := reconcileResult{Missing: make([]string, 0), Extra: make([]string, 0), Mismatched: make([]string, 0)}
++	srcPatients, err := queryLegacyPatients(ctx, my, "", 0, true)
++	if err != nil {
++		return res, err
++	}
++	srcEncounters, err := queryLegacyEncounters(ctx, my, "", 0, true)
++	if err != nil {
++		return res, err
++	}
++	sourcePatients := make(map[string]string, len(srcPatients))
++	for _, p := range srcPatients {
++		sourcePatients[p.ID] = p.Hash
++	}
++	sourceEncounters := make(map[string]string, len(srcEncounters))
++	for _, e := range srcEncounters {
++		sourceEncounters[e.ID] = e.Hash
++	}
++	targetPatients := make(map[string]string)
++	rows, err := tx.QueryContext(ctx, "SELECT patient_id, name, to_char(dob, $1), sex, mrn, revision FROM migrated_patients", "YYYY-MM-DD")
++	if err != nil {
++		return res, err
++	}
++	for rows.Next() {
++		var id, name, dob, sex, mrn string
++		var revision int
++		if err := rows.Scan(&id, &name, &dob, &sex, &mrn, &revision); err != nil {
++			rows.Close()
++			return res, err
++		}
++		targetPatients[id] = hashPatient(id, name, dob, sex, mrn, revision)
++	}
++	if err := rows.Err(); err != nil {
++		rows.Close()
++		return res, err
++	}
++	_ = rows.Close()
++	targetEncounters := make(map[string]string)
++	rows, err = tx.QueryContext(ctx, "SELECT enc_id, patient_id, arrival_ts, zone, acuity, note, revision FROM migrated_encounters")
++	if err != nil {
++		return res, err
++	}
++	for rows.Next() {
++		var id, patientID, zone, note string
++		var arrival time.Time
++		var acuity, revision int
++		if err := rows.Scan(&id, &patientID, &arrival, &zone, &acuity, &note, &revision); err != nil {
++			rows.Close()
++			return res, err
++		}
++		targetEncounters[id] = hashEncounter(id, patientID, tsString(arrival), zone, acuity, note, revision)
++	}
++	if err := rows.Err(); err != nil {
++		rows.Close()
++		return res, err
++	}
++	_ = rows.Close()
++	for id, sh := range sourcePatients {
++		th, ok := targetPatients[id]
++		if !ok {
++			res.Missing = append(res.Missing, id)
++		} else if th != sh {
++			res.Mismatched = append(res.Mismatched, id)
++		}
++	}
++	for id := range targetPatients {
++		if _, ok := sourcePatients[id]; !ok {
++			res.Extra = append(res.Extra, id)
++		}
++	}
++	for id, sh := range sourceEncounters {
++		th, ok := targetEncounters[id]
++		if !ok {
++			res.Missing = append(res.Missing, id)
++		} else if th != sh {
++			res.Mismatched = append(res.Mismatched, id)
++		}
++	}
++	for id := range targetEncounters {
++		if _, ok := sourceEncounters[id]; !ok {
++			res.Extra = append(res.Extra, id)
++		}
++	}
++	sort.Strings(res.Missing)
++	sort.Strings(res.Extra)
++	sort.Strings(res.Mismatched)
++	res.Counts = reconcileCounts{SourcePatients: len(sourcePatients), TargetPatients: len(targetPatients), SourceEncounters: len(sourceEncounters), TargetEncounters: len(targetEncounters)}
++	res.OK = len(res.Missing) == 0 && len(res.Extra) == 0 && len(res.Mismatched) == 0
++	return res, nil
++}
++
++func persistReconcile(ctx context.Context, tx *sql.Tx, actor string, res reconcileResult) (string, error) {
++	at := time.Now().UTC().Format(time.RFC3339Nano)
++	if _, err := tx.ExecContext(ctx, "UPDATE migration_state SET last_reconcile_ok=$1, last_reconcile_at=$2 WHERE id=1", res.OK, at); err != nil {
++		return "", err
++	}
++	detail := string(core.MustJSON(res))
++	if _, err := tx.ExecContext(ctx, "INSERT INTO reconcile_runs(at, ok, detail) VALUES ($1,$2,$3::jsonb)", at, res.OK, detail); err != nil {
++		return "", err
++	}
++	if err := core.Audit(ctx, tx, actor, "migration.reconcile", "migration", map[string]any{"ok": res.OK, "counts": res.Counts, "missing": res.Missing, "extra": res.Extra, "mismatched": res.Mismatched}); err != nil {
++		return "", err
++	}
++	return at, nil
++}
++
++func (h *handler) migration(w http.ResponseWriter, r *http.Request) {
++	if _, _, err := core.RequireRole(r, "admin", "migration_officer"); err != nil {
++		core.Fail(w, err)
++		return
++	}
++	parts := pathParts(r.URL.Path)
++	if len(parts) != 2 {
++		core.Fail(w, core.Err(http.StatusNotFound, "not_found", "unknown migration route"))
++		return
++	}
++	var err error
++	switch parts[1] {
++	case "run":
++		if r.Method != http.MethodPost {
++			methodNotAllowed(w)
++			return
++		}
++		err = h.runMigration(w, r)
++	case "reconcile":
++		if r.Method != http.MethodPost {
++			methodNotAllowed(w)
++			return
++		}
++		err = h.reconcile(w, r)
++	case "cutover":
++		if r.Method != http.MethodPost {
++			methodNotAllowed(w)
++			return
++		}
++		err = h.cutoverMigration(w, r)
++	case "rollback":
++		if r.Method != http.MethodPost {
++			methodNotAllowed(w)
++			return
++		}
++		err = h.rollbackMigration(w, r)
++	case "state":
++		if r.Method != http.MethodGet {
++			methodNotAllowed(w)
++			return
++		}
++		err = h.getMigrationState(w, r)
++	default:
++		err = core.Err(http.StatusNotFound, "not_found", "unknown migration route")
++	}
++	if err != nil {
++		core.Fail(w, err)
++	}
++}
++
++func (h *handler) getMigrationState(w http.ResponseWriter, r *http.Request) error {
++	st, err := scanState(h.app.DB.QueryRowContext(r.Context(), "SELECT "+stateColumns+" FROM migration_state WHERE id=1"))
++	if err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, st)
++	return nil
++}
++
++func (h *handler) runMigration(w http.ResponseWriter, r *http.Request) error {
++	actor, _, err := core.RequireRole(r, "admin", "migration_officer")
++	if err != nil {
++		return err
++	}
++	m, err := core.Fields(r)
++	if err != nil {
++		return err
++	}
++	batch, err := core.RequiredIntField(m, "batch")
++	if err != nil {
++		return err
++	}
++	if batch < 1 || batch > 500 {
++		return core.Err(http.StatusUnprocessableEntity, "invalid_field", "batch must be between 1 and 500")
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	state, err := scanState(tx.QueryRowContext(ctx, "SELECT "+stateColumns+" FROM migration_state WHERE id=1 FOR UPDATE"))
++	if err != nil {
++		return err
++	}
++	if state.Cutover {
++		return core.Err(http.StatusConflict, "cutover_applied", "migration is locked by cutover")
++	}
++	my, err := core.OpenMySQL()
++	if err != nil {
++		return err
++	}
++	defer my.Close()
++	patients, err := queryLegacyPatients(ctx, my, state.PatientCursor, batch, false)
++	if err != nil {
++		return err
++	}
++	encounters, err := queryLegacyEncounters(ctx, my, state.EncounterCursor, batch, false)
++	if err != nil {
++		return err
++	}
++	patientCursor := state.PatientCursor
++	if len(patients) > 0 {
++		patientCursor = patients[len(patients)-1].ID
++	}
++	encounterCursor := state.EncounterCursor
++	if len(encounters) > 0 {
++		encounterCursor = encounters[len(encounters)-1].ID
++	}
++	for _, p := range patients {
++		if _, err := tx.ExecContext(ctx, `INSERT INTO migrated_patients(patient_id, name, dob, sex, mrn, revision, hash) VALUES ($1,$2,$3::date,$4,$5,$6,$7) ON CONFLICT (patient_id) DO UPDATE SET name=EXCLUDED.name, dob=EXCLUDED.dob, sex=EXCLUDED.sex, mrn=EXCLUDED.mrn, revision=EXCLUDED.revision, hash=EXCLUDED.hash, migrated_at=now()`, p.ID, p.Name, p.DOB, p.Sex, p.MRN, p.Revision, p.Hash); err != nil {
++			return err
++		}
++	}
++	for _, e := range encounters {
++		if _, err := tx.ExecContext(ctx, `INSERT INTO migrated_encounters(enc_id, patient_id, arrival_ts, zone, acuity, note, revision, hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (enc_id) DO UPDATE SET patient_id=EXCLUDED.patient_id, arrival_ts=EXCLUDED.arrival_ts, zone=EXCLUDED.zone, acuity=EXCLUDED.acuity, note=EXCLUDED.note, revision=EXCLUDED.revision, hash=EXCLUDED.hash, migrated_at=now()`, e.ID, e.PatientID, e.Arrival, e.Zone, e.Acuity, e.Note, e.Revision, e.Hash); err != nil {
++			return err
++		}
++	}
++	completed := len(patients) < batch && len(encounters) < batch
++	if _, err := tx.ExecContext(ctx, "UPDATE migration_state SET patient_cursor=$1, encounter_cursor=$2, patients_migrated=patients_migrated+$3, encounters_migrated=encounters_migrated+$4, completed=$5, last_reconcile_ok=false WHERE id=1", patientCursor, encounterCursor, len(patients), len(encounters), completed); err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "migration.run", "migration", map[string]any{"batch": batch, "patients": len(patients), "encounters": len(encounters), "patient_cursor": patientCursor, "encounter_cursor": encounterCursor, "completed": completed}); err != nil {
++		return err
++	}
++	updated, err := scanState(tx.QueryRowContext(ctx, "SELECT "+stateColumns+" FROM migration_state WHERE id=1"))
++	if err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, updated)
++	return nil
++}
++
++func (h *handler) reconcile(w http.ResponseWriter, r *http.Request) error {
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	if _, err := scanState(tx.QueryRowContext(ctx, "SELECT "+stateColumns+" FROM migration_state WHERE id=1 FOR UPDATE")); err != nil {
++		return err
++	}
++	my, err := core.OpenMySQL()
++	if err != nil {
++		return err
++	}
++	defer my.Close()
++	res, err := computeReconcile(ctx, tx, my)
++	if err != nil {
++		return err
++	}
++	if _, err := persistReconcile(ctx, tx, core.Role(r), res); err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, res)
++	return nil
++}
++
++func (h *handler) cutoverMigration(w http.ResponseWriter, r *http.Request) error {
++	actor, _, err := core.RequireRole(r, "admin", "migration_officer")
++	if err != nil {
++		return err
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	state, err := scanState(tx.QueryRowContext(ctx, "SELECT "+stateColumns+" FROM migration_state WHERE id=1 FOR UPDATE"))
++	if err != nil {
++		return err
++	}
++	if state.Cutover {
++		return core.Err(http.StatusConflict, "cutover_applied", "cutover has already been applied")
++	}
++	if !state.Completed {
++		return core.Err(http.StatusConflict, "migration_incomplete", "migration is not complete")
++	}
++	my, err := core.OpenMySQL()
++	if err != nil {
++		return err
++	}
++	defer my.Close()
++	res, err := computeReconcile(ctx, tx, my)
++	if err != nil {
++		return err
++	}
++	if _, err := persistReconcile(ctx, tx, actor, res); err != nil {
++		return err
++	}
++	if !res.OK {
++		if err := tx.Commit(); err != nil {
++			return err
++		}
++		return core.Err(http.StatusConflict, "reconcile_failed", "source and target differ")
++	}
++	if _, err := my.ExecContext(ctx, "SET GLOBAL read_only = ON"); err != nil {
++		return err
++	}
++	if _, err := my.ExecContext(ctx, "SET GLOBAL super_read_only = ON"); err != nil {
++		_, _ = my.ExecContext(context.Background(), "SET GLOBAL super_read_only = OFF")
++		_, _ = my.ExecContext(context.Background(), "SET GLOBAL read_only = OFF")
++		return err
++	}
++	if _, err := tx.ExecContext(ctx, "UPDATE migration_state SET cutover=true, last_reconcile_ok=true WHERE id=1"); err != nil {
++		_, _ = my.ExecContext(context.Background(), "SET GLOBAL super_read_only = OFF")
++		_, _ = my.ExecContext(context.Background(), "SET GLOBAL read_only = OFF")
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "cutover.applied", "migration", map[string]any{"cutover": true, "ok": true}); err != nil {
++		_, _ = my.ExecContext(context.Background(), "SET GLOBAL super_read_only = OFF")
++		_, _ = my.ExecContext(context.Background(), "SET GLOBAL read_only = OFF")
++		return err
++	}
++	updated, err := scanState(tx.QueryRowContext(ctx, "SELECT "+stateColumns+" FROM migration_state WHERE id=1"))
++	if err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		_, _ = my.ExecContext(context.Background(), "SET GLOBAL super_read_only = OFF")
++		_, _ = my.ExecContext(context.Background(), "SET GLOBAL read_only = OFF")
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, updated)
++	return nil
++}
++
++func (h *handler) rollbackMigration(w http.ResponseWriter, r *http.Request) error {
++	actor, _, err := core.RequireRole(r, "admin", "migration_officer")
++	if err != nil {
++		return err
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	if _, err := scanState(tx.QueryRowContext(ctx, "SELECT "+stateColumns+" FROM migration_state WHERE id=1 FOR UPDATE")); err != nil {
++		return err
++	}
++	my, err := core.OpenMySQL()
++	if err != nil {
++		return err
++	}
++	defer my.Close()
++	if _, err := my.ExecContext(ctx, "SET GLOBAL super_read_only = OFF"); err != nil {
++		return err
++	}
++	if _, err := my.ExecContext(ctx, "SET GLOBAL read_only = OFF"); err != nil {
++		return err
++	}
++	if _, err := tx.ExecContext(ctx, "UPDATE migration_state SET cutover=false, last_reconcile_ok=false WHERE id=1"); err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "cutover.rolled_back", "migration", map[string]any{"cutover": false}); err != nil {
++		return err
++	}
++	updated, err := scanState(tx.QueryRowContext(ctx, "SELECT "+stateColumns+" FROM migration_state WHERE id=1"))
++	if err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, updated)
++	return nil
++}
+--- a/environment/services/internal/meds/meds.go
++++ b/environment/services/internal/meds/meds.go
+@@ -1,17 +1,511 @@
+ package meds
+ 
+ import (
++	"context"
++	"database/sql"
++	"encoding/json"
++	"errors"
++	"fmt"
+ 	"net/http"
++	"strings"
++	"time"
+ 
+ 	"resusledger/internal/core"
+ )
+ 
+-// Register is the starter skeleton: every domain route answers 501 until the reference solution is applied.
++type handler struct{ app *core.App }
++
++// Register installs the G4-G7 order routes and the administration relay is
++// already started by cmd/medsd.
+ func Register(mux *http.ServeMux, app *core.App) {
+-	nf := func(w http.ResponseWriter, r *http.Request) {
+-		core.WriteJSON(w, http.StatusNotImplemented, map[string]string{"error": "not_implemented"})
+-	}
+-	for _, p := range []string{"/orders", "/orders/"} {
+-		mux.HandleFunc(p, nf)
+-	}
+-}
++	h := &handler{app: app}
++	mux.HandleFunc("/orders", h.orders)
++	mux.HandleFunc("/orders/", h.orders)
++}
++
++func tsString(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
++
++func methodNotAllowed(w http.ResponseWriter) {
++	core.WriteJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method_not_allowed", "detail": "method not allowed"})
++}
++
++type orderRow struct {
++	ID             string  `json:"id"`
++	EncounterID    string  `json:"encounter_id"`
++	Zone           string  `json:"zone"`
++	Drug           string  `json:"drug"`
++	DoseMcG        int     `json:"dose_mcg"`
++	Status         string  `json:"status"`
++	PlacedBy       string  `json:"placed_by"`
++	ReviewedBy     *string `json:"reviewed_by"`
++	CosignedBy     *string `json:"cosigned_by"`
++	AdministeredBy *string `json:"administered_by"`
++	VoidedBy       *string `json:"voided_by"`
++	VoidReason     *string `json:"void_reason"`
++	PayloadHash    string  `json:"payload_hash"`
++	CreatedAt      string  `json:"created_at"`
++	UpdatedAt      string  `json:"updated_at"`
++}
++
++const orderColumns = "id, encounter_id, zone, drug, dose_mcg, status, placed_by, reviewed_by, cosigned_by, administered_by, voided_by, void_reason, payload_hash, created_at, updated_at"
++
++func nullableString(v sql.NullString) *string {
++	if !v.Valid {
++		return nil
++	}
++	s := v.String
++	return &s
++}
++
++func scanOrder(scanner interface{ Scan(...any) error }) (orderRow, error) {
++	var row orderRow
++	var reviewed, cosigned, administered, voidedBy, voidReason sql.NullString
++	var created, updated time.Time
++	err := scanner.Scan(&row.ID, &row.EncounterID, &row.Zone, &row.Drug, &row.DoseMcG, &row.Status, &row.PlacedBy,
++		&reviewed, &cosigned, &administered, &voidedBy, &voidReason, &row.PayloadHash, &created, &updated)
++	if err != nil {
++		return row, err
++	}
++	row.ReviewedBy = nullableString(reviewed)
++	row.CosignedBy = nullableString(cosigned)
++	row.AdministeredBy = nullableString(administered)
++	row.VoidedBy = nullableString(voidedBy)
++	row.VoidReason = nullableString(voidReason)
++	row.CreatedAt = tsString(created)
++	row.UpdatedAt = tsString(updated)
++	return row, nil
++}
++
++type administrationRow struct {
++	ID             string `json:"id"`
++	OrderID        string `json:"order_id"`
++	EncounterID    string `json:"encounter_id"`
++	IdempotencyKey string `json:"idempotency_key"`
++	PayloadHash    string `json:"payload_hash"`
++	DoseMcG        int    `json:"dose_mcg"`
++	WeightKG       int    `json:"weight_kg"`
++	NurseID        string `json:"nurse_id"`
++	Effective      bool   `json:"effective"`
++	CreatedAt      string `json:"created_at"`
++}
++
++const administrationColumns = "id, order_id, encounter_id, idempotency_key, payload_hash, dose_mcg, weight_kg, nurse_id, effective, created_at"
++
++func scanAdministration(scanner interface{ Scan(...any) error }) (administrationRow, error) {
++	var row administrationRow
++	var created time.Time
++	err := scanner.Scan(&row.ID, &row.OrderID, &row.EncounterID, &row.IdempotencyKey, &row.PayloadHash, &row.DoseMcG, &row.WeightKG, &row.NurseID, &row.Effective, &created)
++	if err != nil {
++		return row, err
++	}
++	row.CreatedAt = tsString(created)
++	return row, nil
++}
++
++func orderPayloadHash(id, encounterID, zone, drug string, doseMcG int) string {
++	return core.SHA256Hex([]byte(fmt.Sprintf("%s|%s|%s|%s|%d", id, encounterID, zone, drug, doseMcG)))
++}
++
++func administrationPayloadHash(orderID string, doseMcG, weightKG int, payloadHash string) string {
++	return core.SHA256Hex([]byte(fmt.Sprintf("%s|%d|%d|%s", orderID, doseMcG, weightKG, payloadHash)))
++}
++
++func (h *handler) orders(w http.ResponseWriter, r *http.Request) {
++	if _, err := core.ActorID(r); err != nil {
++		core.Fail(w, err)
++		return
++	}
++	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
++	if len(parts) == 1 {
++		if r.Method != http.MethodPost {
++			methodNotAllowed(w)
++			return
++		}
++		if err := h.createOrder(w, r); err != nil {
++			core.Fail(w, err)
++		}
++		return
++	}
++	if len(parts) == 2 && r.Method == http.MethodGet {
++		if err := h.getOrder(w, r, parts[1]); err != nil {
++			core.Fail(w, err)
++		}
++		return
++	}
++	if len(parts) == 3 && r.Method == http.MethodPost {
++		var err error
++		switch parts[2] {
++		case "review":
++			err = h.reviewOrder(w, r, parts[1])
++		case "cosign":
++			err = h.cosignOrder(w, r, parts[1])
++		case "void":
++			err = h.voidOrder(w, r, parts[1])
++		case "administer":
++			err = h.administerOrder(w, r, parts[1])
++		default:
++			err = core.Err(http.StatusNotFound, "order_not_found", "unknown order route")
++		}
++		if err != nil {
++			core.Fail(w, err)
++		}
++		return
++	}
++	if len(parts) >= 2 && len(parts) <= 3 {
++		methodNotAllowed(w)
++		return
++	}
++	core.Fail(w, core.Err(http.StatusNotFound, "order_not_found", "unknown order route"))
++}
++
++func (h *handler) createOrder(w http.ResponseWriter, r *http.Request) error {
++	actor, _, err := core.RequireRole(r, "physician")
++	if err != nil {
++		return err
++	}
++	m, err := core.Fields(r)
++	if err != nil {
++		return err
++	}
++	encounter, err := core.RequiredStringField(m, "encounter_id")
++	if err != nil {
++		return err
++	}
++	zone, err := core.RequiredStringField(m, "zone")
++	if err != nil {
++		return err
++	}
++	drug, err := core.RequiredStringField(m, "drug")
++	if err != nil {
++		return err
++	}
++	dose, err := core.RequiredIntField(m, "dose_mcg")
++	if err != nil {
++		return err
++	}
++	if dose < 1 || dose > 5000 {
++		return core.Err(http.StatusUnprocessableEntity, "invalid_field", "dose_mcg must be between 1 and 5000")
++	}
++	id, present, err := core.StringField(m, "id")
++	if err != nil {
++		return err
++	}
++	if !present || id == "" {
++		id = core.NewID("order")
++	}
++	hash := orderPayloadHash(id, encounter, zone, drug, dose)
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	if err := core.CheckWritableZone(ctx, tx, encounter, zone); err != nil {
++		return err
++	}
++	if _, err := tx.ExecContext(ctx, `INSERT INTO orders(id, encounter_id, zone, drug, dose_mcg, status, placed_by, payload_hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, id, encounter, zone, drug, dose, "placed", actor, hash); err != nil {
++		return err
++	}
++	row, err := scanOrder(tx.QueryRowContext(ctx, "SELECT "+orderColumns+" FROM orders WHERE id=$1", id))
++	if err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "order.placed", id, map[string]any{"id": id, "encounter_id": encounter, "zone": zone, "drug": drug, "dose_mcg": dose}); err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusCreated, row)
++	return nil
++}
++
++func (h *handler) getOrder(w http.ResponseWriter, r *http.Request, id string) error {
++	row, err := scanOrder(h.app.DB.QueryRowContext(r.Context(), "SELECT "+orderColumns+" FROM orders WHERE id=$1", id))
++	if errors.Is(err, sql.ErrNoRows) {
++		return core.Err(http.StatusNotFound, "order_not_found", id)
++	}
++	if err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, row)
++	return nil
++}
++
++func (h *handler) lockOrder(ctx context.Context, tx *sql.Tx, id string) (orderRow, error) {
++	row, err := scanOrder(tx.QueryRowContext(ctx, "SELECT "+orderColumns+" FROM orders WHERE id=$1 FOR UPDATE", id))
++	if errors.Is(err, sql.ErrNoRows) {
++		return row, core.Err(http.StatusNotFound, "order_not_found", id)
++	}
++	return row, err
++}
++
++func (h *handler) reviewOrder(w http.ResponseWriter, r *http.Request, id string) error {
++	actor, _, err := core.RequireRole(r, "pharmacist")
++	if err != nil {
++		return err
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	row, err := h.lockOrder(ctx, tx, id)
++	if err != nil {
++		return err
++	}
++	if row.Status != "placed" {
++		return core.Err(http.StatusConflict, "invalid_transition", "order must be placed to review")
++	}
++	if row.PlacedBy == actor {
++		return core.Err(http.StatusConflict, "same_actor", "prescriber cannot review the same order")
++	}
++	if _, err := tx.ExecContext(ctx, "UPDATE orders SET status='reviewed', reviewed_by=$2, updated_at=now() WHERE id=$1", id, actor); err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "order.reviewed", id, map[string]any{"id": id, "reviewed_by": actor}); err != nil {
++		return err
++	}
++	updated, err := scanOrder(tx.QueryRowContext(ctx, "SELECT "+orderColumns+" FROM orders WHERE id=$1", id))
++	if err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, updated)
++	return nil
++}
++
++func (h *handler) cosignOrder(w http.ResponseWriter, r *http.Request, id string) error {
++	actor, _, err := core.RequireRole(r, "physician")
++	if err != nil {
++		return err
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	row, err := h.lockOrder(ctx, tx, id)
++	if err != nil {
++		return err
++	}
++	if row.Status != "reviewed" {
++		return core.Err(http.StatusConflict, "invalid_transition", "order must be reviewed to cosign")
++	}
++	if row.PlacedBy == actor || (row.ReviewedBy != nil && *row.ReviewedBy == actor) {
++		return core.Err(http.StatusConflict, "same_actor", "co-signer must differ from prescriber and reviewer")
++	}
++	if _, err := tx.ExecContext(ctx, "UPDATE orders SET status='cosigned', cosigned_by=$2, updated_at=now() WHERE id=$1", id, actor); err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "order.cosigned", id, map[string]any{"id": id, "cosigned_by": actor}); err != nil {
++		return err
++	}
++	updated, err := scanOrder(tx.QueryRowContext(ctx, "SELECT "+orderColumns+" FROM orders WHERE id=$1", id))
++	if err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, updated)
++	return nil
++}
++
++func (h *handler) voidOrder(w http.ResponseWriter, r *http.Request, id string) error {
++	actor, _, err := core.RequireRole(r, "physician")
++	if err != nil {
++		return err
++	}
++	m, err := core.Fields(r)
++	if err != nil {
++		return err
++	}
++	reason, present, err := core.StringField(m, "reason")
++	if err != nil {
++		return err
++	}
++	if !present || reason == "" {
++		return core.Err(http.StatusUnprocessableEntity, "reason_required", "void requires a non-empty reason")
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	row, err := h.lockOrder(ctx, tx, id)
++	if err != nil {
++		return err
++	}
++	if row.Status != "placed" && row.Status != "reviewed" && row.Status != "cosigned" {
++		return core.Err(http.StatusConflict, "invalid_transition", "order cannot be voided from its current status")
++	}
++	if row.PlacedBy == actor {
++		return core.Err(http.StatusConflict, "same_actor", "prescriber cannot void the same order")
++	}
++	if _, err := tx.ExecContext(ctx, "UPDATE orders SET status='voided', voided_by=$2, void_reason=$3, updated_at=now() WHERE id=$1", id, actor, reason); err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "order.voided", id, map[string]any{"id": id, "voided_by": actor, "reason": reason}); err != nil {
++		return err
++	}
++	updated, err := scanOrder(tx.QueryRowContext(ctx, "SELECT "+orderColumns+" FROM orders WHERE id=$1", id))
++	if err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, updated)
++	return nil
++}
++
++func latestWeight(ctx context.Context, tx *sql.Tx, encounter string) (int, error) {
++	var raw []byte
++	err := tx.QueryRowContext(ctx, "SELECT vitals FROM triage_versions WHERE encounter_id=$1 ORDER BY version DESC LIMIT 1", encounter).Scan(&raw)
++	if errors.Is(err, sql.ErrNoRows) {
++		return 0, core.Err(http.StatusConflict, "weight_missing", "no triage weight is available")
++	}
++	if err != nil {
++		return 0, err
++	}
++	var v struct {
++		WeightKG *int `json:"weight_kg"`
++	}
++	if err := json.Unmarshal(raw, &v); err != nil || v.WeightKG == nil {
++		return 0, core.Err(http.StatusConflict, "weight_missing", "no triage weight is available")
++	}
++	weight := *v.WeightKG
++	if weight < 1 || weight > 300 {
++		return 0, core.Err(http.StatusUnprocessableEntity, "weight_out_of_range", "weight_kg must be between 1 and 300")
++	}
++	return weight, nil
++}
++
++func (h *handler) administerOrder(w http.ResponseWriter, r *http.Request, id string) error {
++	actor, _, err := core.RequireRole(r, "nurse")
++	if err != nil {
++		return err
++	}
++	m, err := core.Fields(r)
++	if err != nil {
++		return err
++	}
++	key, err := core.RequiredStringField(m, "idempotency_key")
++	if err != nil {
++		return err
++	}
++	simulate, _, err := core.StringField(m, "simulate")
++	if err != nil {
++		return err
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtext($1)::bigint)", key); err != nil {
++		return err
++	}
++	var existing *administrationRow
++	row, err := scanAdministration(tx.QueryRowContext(ctx, "SELECT "+administrationColumns+" FROM administrations WHERE idempotency_key=$1", key))
++	if err == nil {
++		existing = &row
++	} else if !errors.Is(err, sql.ErrNoRows) {
++		return err
++	}
++	if existing != nil && existing.OrderID != id {
++		return core.Err(http.StatusConflict, "idempotency_conflict", "idempotency_key was used for a different order")
++	}
++	order, err := h.lockOrder(ctx, tx, id)
++	if err != nil {
++		return err
++	}
++	if existing != nil {
++		weight, err := latestWeight(ctx, tx, order.EncounterID)
++		if err != nil {
++			return err
++		}
++		hash := administrationPayloadHash(order.ID, order.DoseMcG, weight, order.PayloadHash)
++		if existing.PayloadHash != hash {
++			return core.Err(http.StatusConflict, "idempotency_conflict", "idempotency key payload changed")
++		}
++		if err := tx.Commit(); err != nil {
++			return err
++		}
++		core.WriteJSON(w, http.StatusOK, map[string]any{"duplicate": true, "administration": *existing})
++		return nil
++	}
++	if order.Status == "administered" {
++		return core.Err(http.StatusConflict, "already_administered", "order has already been administered")
++	}
++	if order.Status != "cosigned" {
++		return core.Err(http.StatusConflict, "invalid_transition", "order must be cosigned before administration")
++	}
++	weight, err := latestWeight(ctx, tx, order.EncounterID)
++	if err != nil {
++		return err
++	}
++	if order.DoseMcG > weight*10 {
++		return core.Err(http.StatusUnprocessableEntity, "dose_exceeds_limit", "dose exceeds weight-based limit")
++	}
++	var allergyStatus string
++	err = tx.QueryRowContext(ctx, "SELECT status FROM allergy_versions WHERE encounter_id=$1 AND lower(substance)=lower($2) ORDER BY version DESC LIMIT 1", order.EncounterID, order.Drug).Scan(&allergyStatus)
++	if err != nil && !errors.Is(err, sql.ErrNoRows) {
++		return err
++	}
++	if err == nil && allergyStatus == "active" {
++		return core.Err(http.StatusConflict, "allergy_conflict", "an active allergy blocks this drug")
++	}
++	now := time.Now().UTC()
++	hash := administrationPayloadHash(order.ID, order.DoseMcG, weight, order.PayloadHash)
++	adminID := core.NewID("admin")
++	if _, err := tx.ExecContext(ctx, `INSERT INTO administrations(id, order_id, encounter_id, idempotency_key, payload_hash, dose_mcg, weight_kg, nurse_id, effective, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,true,$9)`, adminID, order.ID, order.EncounterID, key, hash, order.DoseMcG, weight, actor, now); err != nil {
++		return err
++	}
++	if _, err := tx.ExecContext(ctx, "UPDATE orders SET status=$2, administered_by=$3, updated_at=$4 WHERE id=$1", order.ID, "administered", actor, now); err != nil {
++		return err
++	}
++	outboxTopic := "resus.order.administered"
++	if simulate == "outbox_fail" {
++		outboxTopic = "fail"
++	}
++	at := tsString(now)
++	outboxPayload := map[string]any{
++		"event":        "order.administered",
++		"order_id":     order.ID,
++		"encounter_id": order.EncounterID,
++		"dose_mcg":     order.DoseMcG,
++		"weight_kg":    weight,
++		"nurse_id":     actor,
++		"at":           at,
++	}
++	if _, err := tx.ExecContext(ctx, "INSERT INTO outbox(topic, key, payload) VALUES ($1,$2,$3::jsonb)", outboxTopic, order.ID, string(core.MustJSON(outboxPayload))); err != nil {
++		if simulate == "outbox_fail" {
++			return core.Err(http.StatusServiceUnavailable, "outbox_failed", "simulated outbox failure")
++		}
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "order.administered", order.ID, map[string]any{"id": adminID, "order_id": order.ID, "encounter_id": order.EncounterID, "dose_mcg": order.DoseMcG, "weight_kg": weight, "idempotency_key": key}); err != nil {
++		return err
++	}
++	admin, err := scanAdministration(tx.QueryRowContext(ctx, "SELECT "+administrationColumns+" FROM administrations WHERE id=$1", adminID))
++	if err != nil {
++		return err
++	}
++	updated, err := scanOrder(tx.QueryRowContext(ctx, "SELECT "+orderColumns+" FROM orders WHERE id=$1", order.ID))
++	if err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusCreated, map[string]any{"duplicate": false, "administration": admin, "order": updated})
++	return nil
++}
+--- a/environment/services/internal/triage/triage.go
++++ b/environment/services/internal/triage/triage.go
+@@ -1,17 +1,802 @@
+ package triage
+ 
+ import (
++	"database/sql"
++	"encoding/json"
++	"errors"
+ 	"net/http"
++	"strings"
++	"time"
+ 
+ 	"resusledger/internal/core"
+ )
+ 
+-// Register is the starter skeleton: every domain route answers 501 until the reference solution is applied.
++type handler struct{ app *core.App }
++
++// Register installs the G1-G3 routes.
+ func Register(mux *http.ServeMux, app *core.App) {
+-	nf := func(w http.ResponseWriter, r *http.Request) {
+-		core.WriteJSON(w, http.StatusNotImplemented, map[string]string{"error": "not_implemented"})
+-	}
+-	for _, p := range []string{"/triage/", "/allergy/", "/clock/", "/green/"} {
+-		mux.HandleFunc(p, nf)
+-	}
+-}
++	h := &handler{app: app}
++	mux.HandleFunc("/triage/", h.triage)
++	mux.HandleFunc("/allergy/", h.allergy)
++	mux.HandleFunc("/clock/", h.clock)
++	mux.HandleFunc("/green/", h.green)
++}
++
++func pathParts(p string) []string {
++	return strings.Split(strings.Trim(p, "/"), "/")
++}
++
++func tsString(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
++
++func methodNotAllowed(w http.ResponseWriter) {
++	core.WriteJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method_not_allowed", "detail": "method not allowed"})
++}
++
++type triageVersion struct {
++	ID             string          `json:"id"`
++	EncounterID    string          `json:"encounter_id"`
++	Version        int             `json:"version"`
++	Acuity         int             `json:"acuity"`
++	ChiefComplaint string          `json:"chief_complaint"`
++	Vitals         json.RawMessage `json:"vitals"`
++	Zone           string          `json:"zone"`
++	AuthorID       string          `json:"author_id"`
++	CreatedAt      string          `json:"created_at"`
++}
++
++type vitalsOut struct {
++	HR       int     `json:"hr"`
++	SBP      int     `json:"sbp"`
++	DBP      int     `json:"dbp"`
++	RR       int     `json:"rr"`
++	SpO2     int     `json:"spo2"`
++	TempC    float64 `json:"temp_c"`
++	WeightKG int     `json:"weight_kg"`
++}
++
++func (h *handler) triage(w http.ResponseWriter, r *http.Request) {
++	if _, err := core.ActorID(r); err != nil {
++		core.Fail(w, err)
++		return
++	}
++	parts := pathParts(r.URL.Path)
++	if len(parts) != 3 {
++		core.Fail(w, core.Err(http.StatusNotFound, "not_found", "unknown triage route"))
++		return
++	}
++	if err := h.handleTriage(w, r, parts[1], parts[2]); err != nil {
++		core.Fail(w, err)
++	}
++}
++
++func (h *handler) handleTriage(w http.ResponseWriter, r *http.Request, encounter, action string) error {
++	switch action {
++	case "versions":
++		switch r.Method {
++		case http.MethodGet:
++			return h.listTriage(w, r, encounter)
++		case http.MethodPost:
++			return h.createTriage(w, r, encounter)
++		case http.MethodPut, http.MethodDelete, http.MethodPatch:
++			return core.Err(http.StatusConflict, "overwrite_forbidden", "version chains are append-only")
++		default:
++			methodNotAllowed(w)
++			return nil
++		}
++	case "current":
++		if r.Method != http.MethodGet {
++			methodNotAllowed(w)
++			return nil
++		}
++		return h.currentTriage(w, r, encounter)
++	case "weight":
++		if r.Method != http.MethodGet {
++			methodNotAllowed(w)
++			return nil
++		}
++		return h.getWeight(w, r, encounter)
++	default:
++		return core.Err(http.StatusNotFound, "not_found", "unknown triage route")
++	}
++}
++
++func scanTriage(scanner interface{ Scan(...any) error }) (triageVersion, error) {
++	var row triageVersion
++	var created time.Time
++	var vitals []byte
++	err := scanner.Scan(&row.ID, &row.EncounterID, &row.Version, &row.Acuity, &row.ChiefComplaint, &vitals, &row.Zone, &row.AuthorID, &created)
++	if err != nil {
++		return row, err
++	}
++	row.Vitals = append(json.RawMessage(nil), vitals...)
++	row.CreatedAt = tsString(created)
++	return row, nil
++}
++
++const triageColumns = "id, encounter_id, version, acuity, chief_complaint, vitals, zone, author_id, created_at"
++
++func (h *handler) listTriage(w http.ResponseWriter, r *http.Request, encounter string) error {
++	rows, err := h.app.DB.QueryContext(r.Context(), "SELECT "+triageColumns+" FROM triage_versions WHERE encounter_id=$1 ORDER BY version ASC", encounter)
++	if err != nil {
++		return err
++	}
++	defer rows.Close()
++	items := make([]triageVersion, 0)
++	for rows.Next() {
++		row, err := scanTriage(rows)
++		if err != nil {
++			return err
++		}
++		items = append(items, row)
++	}
++	if err := rows.Err(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, map[string]any{"versions": items})
++	return nil
++}
++
++func (h *handler) currentTriage(w http.ResponseWriter, r *http.Request, encounter string) error {
++	row, err := scanTriage(h.app.DB.QueryRowContext(r.Context(), "SELECT "+triageColumns+" FROM triage_versions WHERE encounter_id=$1 ORDER BY version DESC LIMIT 1", encounter))
++	if errors.Is(err, sql.ErrNoRows) {
++		return core.Err(http.StatusNotFound, "not_found", "no triage version for encounter")
++	}
++	if err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, row)
++	return nil
++}
++
++func (h *handler) getWeight(w http.ResponseWriter, r *http.Request, encounter string) error {
++	var raw []byte
++	err := h.app.DB.QueryRowContext(r.Context(), "SELECT vitals FROM triage_versions WHERE encounter_id=$1 ORDER BY version DESC LIMIT 1", encounter).Scan(&raw)
++	if errors.Is(err, sql.ErrNoRows) {
++		return core.Err(http.StatusConflict, "weight_missing", "no triage version for encounter")
++	}
++	if err != nil {
++		return err
++	}
++	var v struct {
++		WeightKG int `json:"weight_kg"`
++	}
++	if err := json.Unmarshal(raw, &v); err != nil {
++		return core.Err(http.StatusConflict, "weight_missing", "triage weight is unavailable")
++	}
++	core.WriteJSON(w, http.StatusOK, map[string]any{"encounter_id": encounter, "weight_kg": v.WeightKG})
++	return nil
++}
++
++func parseRequiredUTC(m map[string]json.RawMessage, key string) (time.Time, error) {
++	s, err := core.RequiredStringField(m, key)
++	if err != nil {
++		return time.Time{}, err
++	}
++	return core.ParseUTC(s)
++}
++
++func parseOptionalUTC(m map[string]json.RawMessage, key string) (time.Time, bool, error) {
++	s, present, err := core.StringField(m, key)
++	if err != nil {
++		return time.Time{}, false, err
++	}
++	if !present {
++		return time.Time{}, false, nil
++	}
++	t, err := core.ParseUTC(s)
++	if err != nil {
++		return time.Time{}, true, err
++	}
++	return t, true, nil
++}
++
++type intVitalSpec struct {
++	key      string
++	min, max int
++}
++
++func validateVitals(raw json.RawMessage) (vitalsOut, []byte, error) {
++	var out vitalsOut
++	if len(raw) == 0 || string(raw) == "null" {
++		return out, nil, core.MissingField("vitals")
++	}
++	var vm map[string]json.RawMessage
++	if err := json.Unmarshal(raw, &vm); err != nil {
++		return out, nil, core.Err(http.StatusUnprocessableEntity, "invalid_field", "vitals must be an object")
++	}
++	ints := []intVitalSpec{{"hr", 20, 300}, {"sbp", 50, 260}, {"dbp", 20, 180}, {"rr", 4, 80}, {"spo2", 50, 100}, {"weight_kg", 1, 300}}
++	values := make(map[string]int, len(ints))
++	for _, spec := range ints {
++		detail := "vitals." + spec.key
++		n, present, err := core.IntFieldAs(vm, spec.key, detail)
++		if err != nil {
++			return out, nil, err
++		}
++		if !present {
++			return out, nil, core.MissingField(detail)
++		}
++		if n < spec.min || n > spec.max {
++			return out, nil, core.Err(http.StatusUnprocessableEntity, "out_of_range", detail)
++		}
++		values[spec.key] = n
++	}
++	temp, present, err := core.FloatFieldAs(vm, "temp_c", "vitals.temp_c")
++	if err != nil {
++		return out, nil, err
++	}
++	if !present {
++		return out, nil, core.MissingField("vitals.temp_c")
++	}
++	if temp < 30 || temp > 45 {
++		return out, nil, core.Err(http.StatusUnprocessableEntity, "out_of_range", "vitals.temp_c")
++	}
++	out = vitalsOut{HR: values["hr"], SBP: values["sbp"], DBP: values["dbp"], RR: values["rr"], SpO2: values["spo2"], TempC: temp, WeightKG: values["weight_kg"]}
++	b, err := json.Marshal(out)
++	if err != nil {
++		return out, nil, err
++	}
++	return out, b, nil
++}
++
++func canWriteTriage(r *http.Request) (string, error) {
++	actor, _, err := core.RequireRole(r, "triage_nurse", "nurse", "physician")
++	return actor, err
++}
++
++func (h *handler) createTriage(w http.ResponseWriter, r *http.Request, encounter string) error {
++	actor, err := canWriteTriage(r)
++	if err != nil {
++		return err
++	}
++	m, err := core.Fields(r)
++	if err != nil {
++		return err
++	}
++	acuity, err := core.RequiredIntField(m, "acuity")
++	if err != nil {
++		return err
++	}
++	if acuity < 1 || acuity > 5 {
++		return core.Err(http.StatusUnprocessableEntity, "out_of_range", "acuity")
++	}
++	complaint, _, err := core.StringField(m, "chief_complaint")
++	if err != nil {
++		return err
++	}
++	zone, err := core.RequiredStringField(m, "zone")
++	if err != nil {
++		return err
++	}
++	_, vitalsJSON, err := validateVitals(m["vitals"])
++	if err != nil {
++		return err
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	if err := core.CheckWritableZone(ctx, tx, encounter, zone); err != nil {
++		return err
++	}
++	var maxVersion int
++	if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version),0) FROM triage_versions WHERE encounter_id=$1", encounter).Scan(&maxVersion); err != nil {
++		return err
++	}
++	version := maxVersion + 1
++	id := core.NewID("triage")
++	var created time.Time
++	if err := tx.QueryRowContext(ctx, `INSERT INTO triage_versions(id, encounter_id, version, acuity, chief_complaint, vitals, zone, author_id) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8) RETURNING created_at`, id, encounter, version, acuity, complaint, string(vitalsJSON), zone, actor).Scan(&created); err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "triage.versioned", id, map[string]any{"id": id, "encounter_id": encounter, "version": version, "acuity": acuity, "zone": zone}); err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	row := triageVersion{ID: id, EncounterID: encounter, Version: version, Acuity: acuity, ChiefComplaint: complaint, Vitals: vitalsJSON, Zone: zone, AuthorID: actor, CreatedAt: tsString(created)}
++	core.WriteJSON(w, http.StatusCreated, row)
++	return nil
++}
++
++// ---- G1 allergy chain ----
++
++type allergyVersion struct {
++	ID          string `json:"id"`
++	EncounterID string `json:"encounter_id"`
++	Version     int    `json:"version"`
++	Substance   string `json:"substance"`
++	Reaction    string `json:"reaction"`
++	Status      string `json:"status"`
++	AuthorID    string `json:"author_id"`
++	CreatedAt   string `json:"created_at"`
++}
++
++const allergyColumns = "id, encounter_id, version, substance, reaction, status, author_id, created_at"
++
++func scanAllergy(scanner interface{ Scan(...any) error }) (allergyVersion, error) {
++	var row allergyVersion
++	var created time.Time
++	if err := scanner.Scan(&row.ID, &row.EncounterID, &row.Version, &row.Substance, &row.Reaction, &row.Status, &row.AuthorID, &created); err != nil {
++		return row, err
++	}
++	row.CreatedAt = tsString(created)
++	return row, nil
++}
++
++func (h *handler) allergy(w http.ResponseWriter, r *http.Request) {
++	if _, err := core.ActorID(r); err != nil {
++		core.Fail(w, err)
++		return
++	}
++	parts := pathParts(r.URL.Path)
++	if len(parts) != 3 || parts[2] != "versions" {
++		core.Fail(w, core.Err(http.StatusNotFound, "not_found", "unknown allergy route"))
++		return
++	}
++	encounter := parts[1]
++	switch r.Method {
++	case http.MethodGet:
++		if err := h.listAllergy(w, r, encounter); err != nil {
++			core.Fail(w, err)
++		}
++	case http.MethodPost:
++		if err := h.createAllergy(w, r, encounter); err != nil {
++			core.Fail(w, err)
++		}
++	case http.MethodPut, http.MethodDelete, http.MethodPatch:
++		core.Fail(w, core.Err(http.StatusConflict, "overwrite_forbidden", "version chains are append-only"))
++	default:
++		methodNotAllowed(w)
++	}
++}
++
++func (h *handler) listAllergy(w http.ResponseWriter, r *http.Request, encounter string) error {
++	rows, err := h.app.DB.QueryContext(r.Context(), "SELECT "+allergyColumns+" FROM allergy_versions WHERE encounter_id=$1 ORDER BY version ASC", encounter)
++	if err != nil {
++		return err
++	}
++	defer rows.Close()
++	items := make([]allergyVersion, 0)
++	for rows.Next() {
++		row, err := scanAllergy(rows)
++		if err != nil {
++			return err
++		}
++		items = append(items, row)
++	}
++	if err := rows.Err(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, map[string]any{"versions": items})
++	return nil
++}
++
++func (h *handler) createAllergy(w http.ResponseWriter, r *http.Request, encounter string) error {
++	actor, _, err := core.RequireRole(r, "triage_nurse", "nurse", "physician")
++	if err != nil {
++		return err
++	}
++	m, err := core.Fields(r)
++	if err != nil {
++		return err
++	}
++	substance, err := core.RequiredStringField(m, "substance")
++	if err != nil {
++		return err
++	}
++	reaction, present, err := core.StringField(m, "reaction")
++	if err != nil {
++		return err
++	}
++	if !present {
++		return core.MissingField("reaction")
++	}
++	status, err := core.RequiredStringField(m, "status")
++	if err != nil {
++		return err
++	}
++	if status != "active" && status != "refuted" {
++		return core.Err(http.StatusUnprocessableEntity, "invalid_field", "status must be active or refuted")
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	var one int
++	if err := tx.QueryRowContext(ctx, "SELECT 1 FROM encounters WHERE encounter_id=$1 FOR UPDATE", encounter).Scan(&one); errors.Is(err, sql.ErrNoRows) {
++		return core.Err(http.StatusNotFound, "encounter_not_found", encounter)
++	} else if err != nil {
++		return err
++	}
++	var maxVersion int
++	if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version),0) FROM allergy_versions WHERE encounter_id=$1", encounter).Scan(&maxVersion); err != nil {
++		return err
++	}
++	version := maxVersion + 1
++	id := core.NewID("allergy")
++	var created time.Time
++	if err := tx.QueryRowContext(ctx, `INSERT INTO allergy_versions(id, encounter_id, version, substance, reaction, status, author_id) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING created_at`, id, encounter, version, substance, reaction, status, actor).Scan(&created); err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "allergy.versioned", id, map[string]any{"id": id, "encounter_id": encounter, "version": version, "substance": substance, "status": status}); err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusCreated, allergyVersion{ID: id, EncounterID: encounter, Version: version, Substance: substance, Reaction: reaction, Status: status, AuthorID: actor, CreatedAt: tsString(created)})
++	return nil
++}
++
++// ---- G2 clock anchors ----
++
++type anchorRow struct {
++	ID          string  `json:"id"`
++	EncounterID string  `json:"encounter_id"`
++	Kind        string  `json:"kind"`
++	TS          string  `json:"ts"`
++	Seq         int     `json:"seq"`
++	Supersedes  *string `json:"supersedes"`
++	AuthorID    string  `json:"author_id"`
++	Reason      string  `json:"reason"`
++	CreatedAt   string  `json:"created_at"`
++}
++
++const anchorColumns = "id, encounter_id, kind, ts, seq, supersedes, author_id, reason, created_at"
++
++func scanAnchor(scanner interface{ Scan(...any) error }) (anchorRow, error) {
++	var row anchorRow
++	var ts, created time.Time
++	var sup sql.NullString
++	if err := scanner.Scan(&row.ID, &row.EncounterID, &row.Kind, &ts, &row.Seq, &sup, &row.AuthorID, &row.Reason, &created); err != nil {
++		return row, err
++	}
++	if sup.Valid {
++		v := sup.String
++		row.Supersedes = &v
++	}
++	row.TS = tsString(ts)
++	row.CreatedAt = tsString(created)
++	return row, nil
++}
++
++func (h *handler) clock(w http.ResponseWriter, r *http.Request) {
++	if _, err := core.ActorID(r); err != nil {
++		core.Fail(w, err)
++		return
++	}
++	parts := pathParts(r.URL.Path)
++	if len(parts) != 3 || parts[2] != "anchors" {
++		core.Fail(w, core.Err(http.StatusNotFound, "not_found", "unknown clock route"))
++		return
++	}
++	encounter := parts[1]
++	if r.Method == http.MethodPut || r.Method == http.MethodDelete || r.Method == http.MethodPatch {
++		core.Fail(w, core.Err(http.StatusConflict, "append_only", "clock anchors are append-only"))
++		return
++	}
++	if r.Method == http.MethodGet {
++		if err := h.listClocks(w, r, encounter); err != nil {
++			core.Fail(w, err)
++		}
++		return
++	}
++	if r.Method != http.MethodPost {
++		methodNotAllowed(w)
++		return
++	}
++	if err := h.createAnchor(w, r, encounter); err != nil {
++		core.Fail(w, err)
++	}
++}
++
++func (h *handler) listClocks(w http.ResponseWriter, r *http.Request, encounter string) error {
++	rows, err := h.app.DB.QueryContext(r.Context(), "SELECT "+anchorColumns+" FROM clock_anchors WHERE encounter_id=$1 ORDER BY created_at ASC, id ASC", encounter)
++	if err != nil {
++		return err
++	}
++	defer rows.Close()
++	items := make([]anchorRow, 0)
++	for rows.Next() {
++		row, err := scanAnchor(rows)
++		if err != nil {
++			return err
++		}
++		items = append(items, row)
++	}
++	if err := rows.Err(); err != nil {
++		return err
++	}
++	superseded := make(map[string]bool)
++	for _, it := range items {
++		if it.Supersedes != nil {
++			superseded[*it.Supersedes] = true
++		}
++	}
++	current := map[string]any{"arrival": nil, "first_dose": nil, "room_entry": nil}
++	for i := len(items) - 1; i >= 0; i-- {
++		it := items[i]
++		if current[it.Kind] == nil && !superseded[it.ID] {
++			current[it.Kind] = it
++		}
++	}
++	core.WriteJSON(w, http.StatusOK, map[string]any{"items": items, "current": current})
++	return nil
++}
++
++func (h *handler) createAnchor(w http.ResponseWriter, r *http.Request, encounter string) error {
++	actor, _, err := core.RequireRole(r, "triage_nurse", "nurse", "physician")
++	if err != nil {
++		return err
++	}
++	m, err := core.Fields(r)
++	if err != nil {
++		return err
++	}
++	kind, err := core.RequiredStringField(m, "kind")
++	if err != nil {
++		return err
++	}
++	if kind != "arrival" && kind != "first_dose" && kind != "room_entry" {
++		return core.Err(http.StatusUnprocessableEntity, "invalid_field", "kind must be arrival, first_dose or room_entry")
++	}
++	ts, err := parseRequiredUTC(m, "ts")
++	if err != nil {
++		return err
++	}
++	target, targetPresent, err := core.StringField(m, "correction_of")
++	if err != nil {
++		return err
++	}
++	if !targetPresent {
++		target = ""
++	}
++	reason, reasonPresent, err := core.StringField(m, "reason")
++	if err != nil {
++		return err
++	}
++	if !reasonPresent {
++		reason = ""
++	}
++	if target != "" && reason == "" {
++		return core.Err(http.StatusUnprocessableEntity, "reason_required", "a correction requires a non-empty reason")
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	var one int
++	if err := tx.QueryRowContext(ctx, "SELECT 1 FROM encounters WHERE encounter_id=$1 FOR UPDATE", encounter).Scan(&one); errors.Is(err, sql.ErrNoRows) {
++		return core.Err(http.StatusNotFound, "encounter_not_found", encounter)
++	} else if err != nil {
++		return err
++	}
++	var seq int
++	var supersedes any
++	if target == "" {
++		var existing int
++		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM clock_anchors WHERE encounter_id=$1 AND kind=$2", encounter, kind).Scan(&existing); err != nil {
++			return err
++		}
++		if existing > 0 {
++			return core.Err(http.StatusConflict, "anchor_exists", "an initial anchor of this kind already exists")
++		}
++		seq = 1
++	} else {
++		var found int
++		if err := tx.QueryRowContext(ctx, "SELECT 1 FROM clock_anchors WHERE id=$1 AND encounter_id=$2 AND kind=$3", target, encounter, kind).Scan(&found); errors.Is(err, sql.ErrNoRows) {
++			return core.Err(http.StatusNotFound, "anchor_not_found", target)
++		} else if err != nil {
++			return err
++		}
++		var alreadySuperseded int
++		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM clock_anchors WHERE supersedes=$1", target).Scan(&alreadySuperseded); err != nil {
++			return err
++		}
++		if alreadySuperseded > 0 {
++			return core.Err(http.StatusConflict, "stale_correction", "anchor has already been superseded")
++		}
++		if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(seq),0) FROM clock_anchors WHERE encounter_id=$1 AND kind=$2", encounter, kind).Scan(&seq); err != nil {
++			return err
++		}
++		seq++
++		supersedes = target
++	}
++	id := core.NewID("anchor")
++	var created time.Time
++	if err := tx.QueryRowContext(ctx, `INSERT INTO clock_anchors(id, encounter_id, kind, ts, seq, supersedes, author_id, reason) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING created_at`, id, encounter, kind, ts, seq, supersedes, actor, reason).Scan(&created); err != nil {
++		return err
++	}
++	detail := map[string]any{"id": id, "encounter_id": encounter, "kind": kind, "seq": seq, "ts": tsString(ts), "reason": reason}
++	if target != "" {
++		detail["supersedes"] = target
++	}
++	if err := core.Audit(ctx, tx, actor, "clock.anchored", id, detail); err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	row := anchorRow{ID: id, EncounterID: encounter, Kind: kind, TS: tsString(ts), Seq: seq, AuthorID: actor, Reason: reason, CreatedAt: tsString(created)}
++	if target != "" {
++		v := target
++		row.Supersedes = &v
++	}
++	core.WriteJSON(w, http.StatusCreated, row)
++	return nil
++}
++
++// ---- G3 green channel ----
++
++type greenActivation struct {
++	ID            string `json:"id"`
++	EncounterID   string `json:"encounter_id"`
++	DedupeKey     string `json:"dedupe_key"`
++	ActivatedAt   string `json:"activated_at"`
++	WindowMinutes int    `json:"window_minutes"`
++	Source        string `json:"source"`
++	CreatedBy     string `json:"created_by"`
++	CreatedAt     string `json:"created_at"`
++}
++
++const greenColumns = "id, encounter_id, dedupe_key, activated_at, window_minutes, source, created_by, created_at"
++
++func scanGreen(scanner interface{ Scan(...any) error }) (greenActivation, error) {
++	var row greenActivation
++	var activated, created time.Time
++	if err := scanner.Scan(&row.ID, &row.EncounterID, &row.DedupeKey, &activated, &row.WindowMinutes, &row.Source, &row.CreatedBy, &created); err != nil {
++		return row, err
++	}
++	row.ActivatedAt = tsString(activated)
++	row.CreatedAt = tsString(created)
++	return row, nil
++}
++
++func (h *handler) green(w http.ResponseWriter, r *http.Request) {
++	if _, err := core.ActorID(r); err != nil {
++		core.Fail(w, err)
++		return
++	}
++	parts := pathParts(r.URL.Path)
++	if len(parts) == 2 && r.Method == http.MethodGet {
++		if err := h.listGreen(w, r, parts[1]); err != nil {
++			core.Fail(w, err)
++		}
++		return
++	}
++	if len(parts) == 3 && parts[2] == "activate" && r.Method == http.MethodPost {
++		if err := h.activateGreen(w, r, parts[1]); err != nil {
++			core.Fail(w, err)
++		}
++		return
++	}
++	if len(parts) >= 2 && len(parts) <= 3 {
++		methodNotAllowed(w)
++		return
++	}
++	core.Fail(w, core.Err(http.StatusNotFound, "not_found", "unknown green route"))
++}
++
++func (h *handler) listGreen(w http.ResponseWriter, r *http.Request, encounter string) error {
++	rows, err := h.app.DB.QueryContext(r.Context(), "SELECT "+greenColumns+" FROM green_activations WHERE encounter_id=$1 ORDER BY activated_at ASC, created_at ASC, id ASC", encounter)
++	if err != nil {
++		return err
++	}
++	defer rows.Close()
++	items := make([]greenActivation, 0)
++	for rows.Next() {
++		row, err := scanGreen(rows)
++		if err != nil {
++			return err
++		}
++		items = append(items, row)
++	}
++	if err := rows.Err(); err != nil {
++		return err
++	}
++	core.WriteJSON(w, http.StatusOK, map[string]any{"activations": items})
++	return nil
++}
++
++func (h *handler) activateGreen(w http.ResponseWriter, r *http.Request, encounter string) error {
++	actor, _, err := core.RequireRole(r, "triage_nurse", "nurse", "physician")
++	if err != nil {
++		return err
++	}
++	m, err := core.Fields(r)
++	if err != nil {
++		return err
++	}
++	dedupeKey, err := core.RequiredStringField(m, "dedupe_key")
++	if err != nil {
++		return err
++	}
++	activatedAt, err := parseRequiredUTC(m, "activated_at")
++	if err != nil {
++		return err
++	}
++	source, present, err := core.StringField(m, "source")
++	if err != nil {
++		return err
++	}
++	if !present || source == "" {
++		source = "triage"
++	}
++	ctx := r.Context()
++	tx, err := h.app.DB.BeginTx(ctx, nil)
++	if err != nil {
++		return err
++	}
++	defer tx.Rollback()
++	if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtext($1)::bigint)", dedupeKey); err != nil {
++		return err
++	}
++	existing, err := scanGreen(tx.QueryRowContext(ctx, "SELECT "+greenColumns+" FROM green_activations WHERE dedupe_key=$1", dedupeKey))
++	if err == nil {
++		if existing.EncounterID != encounter {
++			return core.Err(http.StatusConflict, "dedupe_key_reuse", "dedupe_key belongs to another encounter")
++		}
++		if err := tx.Commit(); err != nil {
++			return err
++		}
++		core.WriteJSON(w, http.StatusOK, map[string]any{"deduped": true, "activation": existing})
++		return nil
++	}
++	if !errors.Is(err, sql.ErrNoRows) {
++		return err
++	}
++	var one int
++	if err := tx.QueryRowContext(ctx, "SELECT 1 FROM encounters WHERE encounter_id=$1 FOR UPDATE", encounter).Scan(&one); errors.Is(err, sql.ErrNoRows) {
++		return core.Err(http.StatusNotFound, "encounter_not_found", encounter)
++	} else if err != nil {
++		return err
++	}
++	rows, err := tx.QueryContext(ctx, "SELECT activated_at FROM green_activations WHERE encounter_id=$1", encounter)
++	if err != nil {
++		return err
++	}
++	var conflict bool
++	for rows.Next() {
++		var other time.Time
++		if err := rows.Scan(&other); err != nil {
++			rows.Close()
++			return err
++		}
++		diff := other.Sub(activatedAt)
++		if diff < 0 {
++			diff = -diff
++		}
++		if diff < 30*time.Minute {
++			conflict = true
++		}
++	}
++	if err := rows.Err(); err != nil {
++		rows.Close()
++		return err
++	}
++	_ = rows.Close()
++	if conflict {
++		return core.Err(http.StatusConflict, "window_conflict", "another activation is within 30 minutes")
++	}
++	id := core.NewID("green")
++	var created time.Time
++	if err := tx.QueryRowContext(ctx, `INSERT INTO green_activations(id, encounter_id, dedupe_key, activated_at, window_minutes, source, created_by) VALUES ($1,$2,$3,$4,30,$5,$6) RETURNING created_at`, id, encounter, dedupeKey, activatedAt, source, actor).Scan(&created); err != nil {
++		return err
++	}
++	if err := core.Audit(ctx, tx, actor, "green.activated", id, map[string]any{"id": id, "encounter_id": encounter, "dedupe_key": dedupeKey, "activated_at": tsString(activatedAt), "source": source}); err != nil {
++		return err
++	}
++	if err := tx.Commit(); err != nil {
++		return err
++	}
++	row := greenActivation{ID: id, EncounterID: encounter, DedupeKey: dedupeKey, ActivatedAt: tsString(activatedAt), WindowMinutes: 30, Source: source, CreatedBy: actor, CreatedAt: tsString(created)}
++	core.WriteJSON(w, http.StatusCreated, map[string]any{"deduped": false, "activation": row})
++	return nil
++}

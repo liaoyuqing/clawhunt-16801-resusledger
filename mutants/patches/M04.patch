@@ -1,0 +1,11 @@
+--- a/internal/triage/triage.go
++++ b/internal/triage/triage.go
+@@ -502,7 +502,7 @@
+ 			return
+ 		}
+ 		if count > 0 {
+-			core.Fail(w, core.Err(http.StatusConflict, "anchor_exists", "an anchor already exists; post a correction_of"))
++			core.Fail(w, core.Err(http.StatusConflict, "anchor_dup", "an anchor already exists; post a correction_of"))
+ 			return
+ 		}
+ 		seq = 1

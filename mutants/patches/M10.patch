@@ -1,0 +1,11 @@
+--- a/internal/meds/meds.go
++++ b/internal/meds/meds.go
+@@ -244,7 +244,7 @@
+ 		core.Fail(w, core.Err(http.StatusConflict, "invalid_transition", "cosign requires status reviewed, got "+o.Status))
+ 		return
+ 	}
+-	if o.PlacedBy == actor || (o.ReviewedBy != nil && *o.ReviewedBy == actor) {
++	if o.PlacedBy == actor {
+ 		core.Fail(w, core.Err(http.StatusConflict, "same_actor", "co-sign must be a different clinician from prescriber and reviewer"))
+ 		return
+ 	}

@@ -1,0 +1,69 @@
+{
+  "label": "mutant-M15",
+  "generated_at": "2026-12-29T13:30:01Z",
+  "total": 1,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G6",
+      "description": "concurrent administration, idempotent replay",
+      "passed": false,
+      "checks": [
+        {
+          "name": "order_ready",
+          "ok": true,
+          "detail": "status=200 fail=None"
+        },
+        {
+          "name": "concurrent_distinct_keys_only_one_wins",
+          "ok": true,
+          "detail": "statuses=[201, 409] detail=['already_administered', None]"
+        },
+        {
+          "name": "only_one_effective_row",
+          "ok": true,
+          "detail": "effective_rows=1"
+        },
+        {
+          "name": "first_administration_created",
+          "ok": true,
+          "detail": "status=201 body=None"
+        },
+        {
+          "name": "replay_returns_duplicate",
+          "ok": true,
+          "detail": "status=200 body={'administration': {'id': 'adm-160c576b242b25f3', 'order_id': 'ord-g6-b', 'encounter_id': 'enc-002', 'idempotency_key': 'g6-idem-1', 'payload_hash': '6b94f0dd219c55557c72acf30a83892fc3e3ca9809524dbbf1ca865511f24dce', 'dose_mcg': 100, 'weight_kg': 70, 'nurse_id': 'n-1', 'effective': True, 'created_at': '2026-12-29T13:30:02.222664Z'}, 'duplicate': True, 'order': {'id': 'ord-g6-b', 'e"
+        },
+        {
+          "name": "replay_no_extra_row",
+          "ok": true,
+          "detail": "rows=1"
+        },
+        {
+          "name": "key_reuse_other_order_conflicts",
+          "ok": false,
+          "detail": "status=200 err=None"
+        },
+        {
+          "name": "same_key_changed_payload_conflicts",
+          "ok": false,
+          "detail": "status=200 err=None"
+        },
+        {
+          "name": "concurrent_same_key_is_one_effect",
+          "ok": true,
+          "detail": "statuses=[200, 201] ids={'adm-95f6176cb417a3ef'} effective=1"
+        },
+        {
+          "name": "new_key_on_administered_rejected",
+          "ok": true,
+          "detail": "status=409 err=already_administered"
+        }
+      ],
+      "check_count": 10,
+      "checks_passed": 8,
+      "error": "",
+      "duration_ms": 830
+    }
+  ]
+}

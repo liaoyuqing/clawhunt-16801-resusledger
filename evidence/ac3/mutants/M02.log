@@ -1,0 +1,97 @@
+=== M02 (G1): next triage version reuses the current maximum version
+applied M02 to internal/triage/triage.go
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from service.Dockerfile
+#1 transferring dockerfile: 744B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [build 1/4] FROM docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#4 resolve docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 3.20MB 0.1s done
+#5 DONE 0.1s
+
+#6 [build 3/4] COPY services/ /build/
+#6 CACHED
+
+#7 [build 4/4] RUN go build -trimpath -ldflags="-s -w" -o /out/triaged ./cmd/triaged  && go build -trimpath -ldflags="-s -w" -o /out/medsd ./cmd/medsd  && go build -trimpath -ldflags="-s -w" -o /out/cutoverd ./cmd/cutoverd
+#7 CACHED
+
+#8 [stage-1 3/4] COPY --from=build /out/ /app/
+#8 CACHED
+
+#9 [stage-1 2/4] RUN useradd --system --uid 10001 --create-home resus && mkdir -p /app && chown -R resus:resus /app
+#9 CACHED
+
+#10 [build 2/4] WORKDIR /build
+#10 CACHED
+
+#11 [stage-1 4/4] WORKDIR /app
+#11 CACHED
+
+#12 exporting to image
+#12 exporting layers 0.0s done
+#12 exporting manifest sha256:76679477556f3f5f916ce084fa00ca75a62485e9cf3a3a4817d1095900cd7012 done
+#12 exporting config sha256:580740fd9d970f375407321564e96ea85dc3b8361c776fc1e9532afdcb241235 0.0s done
+#12 exporting attestation manifest sha256:229cb747ca0843720807e38c4e1d40bc73771ea5e074ac1119fd9f7072169025 0.0s done
+#12 exporting manifest list sha256:b800c968b6ce58ef0e1910efbccb885fd3b3cf0a0703b19c344fda0b8a622771
+#12 exporting manifest list sha256:b800c968b6ce58ef0e1910efbccb885fd3b3cf0a0703b19c344fda0b8a622771 0.0s done
+#12 naming to docker.io/resusledger/services:mut done
+#12 unpacking to docker.io/resusledger/services:mut
+#12 unpacking to docker.io/resusledger/services:mut 0.2s done
+#12 DONE 0.3s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/gxddh8xubjxhmmkonywu27q1s
+ Container resusledger-postgres-1 Running 
+ Container resusledger-mysql-1 Running 
+ Container resusledger-kafka-1 Running 
+ Container resusledger-triaged-1 Recreate 
+ Container resusledger-medsd-1 Recreate 
+ Container resusledger-cutoverd-1 Recreate 
+ Container resusledger-cutoverd-1 Recreated 
+ Container resusledger-medsd-1 Recreated 
+ Container resusledger-triaged-1 Recreated 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-triaged-1 Starting 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-cutoverd-1 Starting 
+ Container resusledger-medsd-1 Starting 
+ Container resusledger-triaged-1 Started 
+ Container resusledger-cutoverd-1 Started 
+ Container resusledger-medsd-1 Started 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-triaged-1 Waiting 
+ Container resusledger-medsd-1 Waiting 
+ Container resusledger-cutoverd-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-cutoverd-1 Healthy 
+ Container resusledger-triaged-1 Healthy 
+ Container resusledger-medsd-1 Healthy 
+ Container resusledger-grader-run-f3cefb49ad2e Creating 
+ Container resusledger-grader-run-f3cefb49ad2e Created 
+G1 FAIL checks=11/16 ms=138
+   FAILED triage_v1_created: status=201 version=0
+   FAILED triage_v2_appended: status=500 version=None
+   FAILED version_chain_kept: status=200 versions=[0]
+   FAILED current_is_latest: status=200 version=0
+   FAILED overwrite_did_not_add_version: count=1
+RESULT label=mutant-M02 passed=0/1
+ended_at=2026-12-29T13:15:54Z apply_exit=0 build_exit=0 up_exit=0 test_exit=1 status=killed duration_ms=26340

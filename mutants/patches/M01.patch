@@ -1,0 +1,11 @@
+--- a/internal/triage/triage.go
++++ b/internal/triage/triage.go
+@@ -61,7 +61,7 @@
+ 	out := map[string]any{}
+ 	for _, s := range vitalSpecs {
+ 		raw, ok := m[s.name]
+-		if !ok {
++		if ok && !ok {
+ 			return nil, core.Err(http.StatusUnprocessableEntity, "missing_field", "vitals."+s.name)
+ 		}
+ 		if strings.TrimSpace(string(raw)) == "\"\"" {

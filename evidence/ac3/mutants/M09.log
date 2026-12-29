@@ -1,0 +1,97 @@
+=== M09 (G4): prescriber may review the same order (same-actor guard disabled)
+applied M09 to internal/meds/meds.go
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from service.Dockerfile
+#1 transferring dockerfile: 744B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [build 1/4] FROM docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#4 resolve docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db 0.1s done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 3.20MB 0.1s done
+#5 DONE 0.1s
+
+#6 [build 2/4] WORKDIR /build
+#6 CACHED
+
+#7 [build 3/4] COPY services/ /build/
+#7 DONE 0.2s
+
+#8 [build 4/4] RUN go build -trimpath -ldflags="-s -w" -o /out/triaged ./cmd/triaged  && go build -trimpath -ldflags="-s -w" -o /out/medsd ./cmd/medsd  && go build -trimpath -ldflags="-s -w" -o /out/cutoverd ./cmd/cutoverd
+#8 DONE 17.0s
+
+#9 [stage-1 2/4] RUN useradd --system --uid 10001 --create-home resus && mkdir -p /app && chown -R resus:resus /app
+#9 CACHED
+
+#10 [stage-1 3/4] COPY --from=build /out/ /app/
+#10 DONE 0.6s
+
+#11 [stage-1 4/4] WORKDIR /app
+#11 DONE 0.3s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 1.9s done
+#12 exporting manifest sha256:9946081fcbd591db825a56807d58cec3de38f0dd365476f4f3bdcc07c654b493 0.0s done
+#12 exporting config sha256:d7587df803313f4a849eb77f6f3f9d80e1bd61432b0cd32289095a329b3a60c6 0.0s done
+#12 exporting attestation manifest sha256:e347f83c8d0b8ee80fe4a0ce368e1721d0d0a535f3fa403355492deded83b4f8 0.0s done
+#12 exporting manifest list sha256:805363e468e6d074538145c0304615b730bcacdf7c1cb03d26ad8db95e828fed
+#12 exporting manifest list sha256:805363e468e6d074538145c0304615b730bcacdf7c1cb03d26ad8db95e828fed 0.0s done
+#12 naming to docker.io/resusledger/services:mut done
+#12 unpacking to docker.io/resusledger/services:mut
+#12 unpacking to docker.io/resusledger/services:mut 0.3s done
+#12 DONE 2.4s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/jfsglsjy4cjqpyxwzmyfd57qp
+ Container resusledger-postgres-1 Running 
+ Container resusledger-mysql-1 Running 
+ Container resusledger-kafka-1 Running 
+ Container resusledger-triaged-1 Recreate 
+ Container resusledger-cutoverd-1 Recreate 
+ Container resusledger-medsd-1 Recreate 
+ Container resusledger-triaged-1 Recreated 
+ Container resusledger-cutoverd-1 Recreated 
+ Container resusledger-medsd-1 Recreated 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-triaged-1 Starting 
+ Container resusledger-cutoverd-1 Starting 
+ Container resusledger-medsd-1 Starting 
+ Container resusledger-triaged-1 Started 
+ Container resusledger-cutoverd-1 Started 
+ Container resusledger-medsd-1 Started 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-triaged-1 Waiting 
+ Container resusledger-medsd-1 Waiting 
+ Container resusledger-cutoverd-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-triaged-1 Healthy 
+ Container resusledger-cutoverd-1 Healthy 
+ Container resusledger-medsd-1 Healthy 
+ Container resusledger-grader-run-31d03c4d867d Creating 
+ Container resusledger-grader-run-31d03c4d867d Created 
+G4 FAIL checks=8/12 ms=487
+   FAILED same_actor_review_rejected: status=200 err=None
+   FAILED review_by_pharmacist: status=409 body={'detail': 'review requires status placed, got reviewed', 'error': 'invalid_transition'}
+   FAILED same_actor_cosign_rejected: status=200 err=None
+   FAILED cosign_by_second_physician: status=409 body={'detail': 'cosign requires status reviewed, got cosigned', 'error': 'invalid_transition'}
+RESULT label=mutant-M09 passed=0/1
+ended_at=2026-12-29T13:23:18Z apply_exit=0 build_exit=0 up_exit=0 test_exit=1 status=killed duration_ms=43936

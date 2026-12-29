@@ -1,0 +1,101 @@
+=== M31 (G12): cutover proceeds even when per-key reconciliation failed
+applied M31 to internal/cutover/migration.go
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from service.Dockerfile
+#1 transferring dockerfile: 744B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [build 1/4] FROM docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#4 resolve docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db 0.1s done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 3.20MB 0.1s done
+#5 DONE 0.2s
+
+#6 [build 2/4] WORKDIR /build
+#6 CACHED
+
+#7 [build 3/4] COPY services/ /build/
+#7 DONE 0.3s
+
+#8 [build 4/4] RUN go build -trimpath -ldflags="-s -w" -o /out/triaged ./cmd/triaged  && go build -trimpath -ldflags="-s -w" -o /out/medsd ./cmd/medsd  && go build -trimpath -ldflags="-s -w" -o /out/cutoverd ./cmd/cutoverd
+#8 DONE 34.3s
+
+#9 [stage-1 2/4] RUN useradd --system --uid 10001 --create-home resus && mkdir -p /app && chown -R resus:resus /app
+#9 CACHED
+
+#10 [stage-1 3/4] COPY --from=build /out/ /app/
+#10 DONE 0.3s
+
+#11 [stage-1 4/4] WORKDIR /app
+#11 DONE 0.6s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 3.8s done
+#12 exporting manifest sha256:e6e84267c852287175f55784759ea171f906d2cc1f0c6cec0a66a6399ec31662
+#12 exporting manifest sha256:e6e84267c852287175f55784759ea171f906d2cc1f0c6cec0a66a6399ec31662 0.2s done
+#12 exporting config sha256:eed8f7ac0b49f6f1a10997b415bedf37c7c16a424e71ae393c14f64819a63937
+#12 exporting config sha256:eed8f7ac0b49f6f1a10997b415bedf37c7c16a424e71ae393c14f64819a63937 0.1s done
+#12 exporting attestation manifest sha256:a0708748b42e5704f95c588d6d146104a5c37e5d53de17aac433c19249a2cc60
+#12 exporting attestation manifest sha256:a0708748b42e5704f95c588d6d146104a5c37e5d53de17aac433c19249a2cc60 0.1s done
+#12 exporting manifest list sha256:e4260f1487197fb2a70fc8b36e6d307179b6caae9f08dc7d6c0ca495a1b35805
+#12 exporting manifest list sha256:e4260f1487197fb2a70fc8b36e6d307179b6caae9f08dc7d6c0ca495a1b35805 0.3s done
+#12 naming to docker.io/resusledger/services:mut
+#12 naming to docker.io/resusledger/services:mut 0.0s done
+#12 unpacking to docker.io/resusledger/services:mut
+#12 unpacking to docker.io/resusledger/services:mut 0.8s done
+#12 DONE 5.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/t9pzxxb3tg7i6kelgdasz6d22
+ Container resusledger-postgres-1 Running 
+ Container resusledger-mysql-1 Running 
+ Container resusledger-kafka-1 Running 
+ Container resusledger-cutoverd-1 Recreate 
+ Container resusledger-medsd-1 Recreate 
+ Container resusledger-triaged-1 Recreate 
+ Container resusledger-triaged-1 Recreated 
+ Container resusledger-medsd-1 Recreated 
+ Container resusledger-cutoverd-1 Recreated 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-triaged-1 Starting 
+ Container resusledger-cutoverd-1 Starting 
+ Container resusledger-medsd-1 Starting 
+ Container resusledger-triaged-1 Started 
+ Container resusledger-cutoverd-1 Started 
+ Container resusledger-medsd-1 Started 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-triaged-1 Waiting 
+ Container resusledger-medsd-1 Waiting 
+ Container resusledger-cutoverd-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-medsd-1 Healthy 
+ Container resusledger-triaged-1 Healthy 
+ Container resusledger-cutoverd-1 Healthy 
+ Container resusledger-grader-run-c30006dde4aa Creating 
+ Container resusledger-grader-run-c30006dde4aa Created 
+G12 FAIL checks=0/1 ms=589 err=OperationalError(1290, 'The MySQL server is running with the --super-read-only option so it cannot execute this statement')
+   FAILED exception: /python3.11/site-packages/pymysql/cursors.py", line 335, in _query
+    conn.query(q)
+  File "/usr/local/lib/python3.11/site-packages/pymysql/connections.py", line 591, in query
+    self._affected_rows = self._read_query_result(unbuffered=un
+RESULT label=mutant-M31 passed=0/1
+ended_at=2026-12-29T13:49:08Z apply_exit=0 build_exit=0 up_exit=0 test_exit=1 status=killed duration_ms=80367

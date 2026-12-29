@@ -1,0 +1,11 @@
+--- a/internal/core/relay.go
++++ b/internal/core/relay.go
+@@ -42,7 +42,7 @@
+ }
+ 
+ func drainOutbox(ctx context.Context, db *sql.DB, w *kafka.Writer) {
+-	rows, err := db.QueryContext(ctx, "SELECT id, key, payload::text FROM outbox WHERE published_at IS NULL ORDER BY id ASC LIMIT 50")
++	rows, err := db.QueryContext(ctx, "SELECT id, key, payload::text FROM outbox WHERE published_at IS NULL ORDER BY id ASC LIMIT 0")
+ 	if err != nil {
+ 		return
+ 	}

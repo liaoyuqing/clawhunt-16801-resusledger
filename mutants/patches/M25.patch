@@ -1,0 +1,11 @@
+--- a/internal/cutover/cutover.go
++++ b/internal/cutover/cutover.go
+@@ -643,7 +643,7 @@
+ 	allowed := map[string]map[string]bool{
+ 		"physician":  {"treatment": true},
+ 		"nurse":      {"treatment": true},
+-		"billing":    {"billing": true},
++		"billing":    {"billing": true, "treatment": true},
+ 		"researcher": {"research": true},
+ 		"auditor":    {"audit": true},
+ 	}

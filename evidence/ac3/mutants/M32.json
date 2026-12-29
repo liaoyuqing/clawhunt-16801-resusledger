@@ -1,0 +1,104 @@
+{
+  "label": "mutant-M32",
+  "generated_at": "2026-12-29T13:50:35Z",
+  "total": 1,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G12",
+      "description": "legacy continuation migration, reconcile, cutover",
+      "passed": false,
+      "checks": [
+        {
+          "name": "run1_bounded_batch",
+          "ok": true,
+          "detail": "status=200 body={'encounters_scanned': 4, 'patients_scanned': 4, 'state': {'patient_cursor': 'lg-pat-04', 'encounter_cursor': 'lg-enc-004', 'patients_migrated': 4, 'encounters_migrated': 4, 'completed': False, 'last_reconcile_ok': False, 'last_reconcile_at': None, 'cutover': False}}"
+        },
+        {
+          "name": "run2_resumes_cursor",
+          "ok": true,
+          "detail": "status=200 body={'encounters_scanned': 4, 'patients_scanned': 4, 'state': {'patient_cursor': 'lg-pat-08', 'encounter_cursor': 'lg-enc-008', 'patients_migrated': 8, 'encounters_migrated': 8, 'completed': False, 'last_reconcile_ok': False, 'last_reconcile_at': None, 'cutover': False}}"
+        },
+        {
+          "name": "run3_finishes_encounters",
+          "ok": true,
+          "detail": "status=200 body={'encounters_scanned': 4, 'patients_scanned': 0, 'state': {'patient_cursor': 'lg-pat-08', 'encounter_cursor': 'lg-enc-012', 'patients_migrated': 8, 'encounters_migrated': 12, 'completed': False, 'last_reconcile_ok': False, 'last_reconcile_at': None, 'cutover': False}}"
+        },
+        {
+          "name": "run4_marks_completed",
+          "ok": true,
+          "detail": "status=200 body={'encounters_scanned': 0, 'patients_scanned': 0, 'state': {'patient_cursor': 'lg-pat-08', 'encounter_cursor': 'lg-enc-012', 'patients_migrated': 8, 'encounters_migrated': 12, 'completed': True, 'last_reconcile_ok': False, 'last_reconcile_at': None, 'cutover': False}}"
+        },
+        {
+          "name": "rerun_after_complete_is_noop",
+          "ok": true,
+          "detail": "status=200 body={'encounters_scanned': 0, 'patients_scanned': 0, 'state': {'patient_cursor': 'lg-pat-08', 'encounter_cursor': 'lg-enc-012', 'patients_migrated': 8, 'encounters_migrated': 12, 'completed': True, 'last_reconcile_ok': False, 'last_reconcile_at': None, 'cutover': False}}"
+        },
+        {
+          "name": "no_duplicate_keys",
+          "ok": true,
+          "detail": "dup_patients=0 dup_encounters=0"
+        },
+        {
+          "name": "reconcile_clean",
+          "ok": true,
+          "detail": "status=200 body={'ok': True, 'counts': {'source_encounters': 12, 'source_patients': 8, 'target_encounters': 12, 'target_patients': 8}, 'missing': [], 'extra': [], 'mismatched': []}"
+        },
+        {
+          "name": "tampered_row_is_mismatch",
+          "ok": true,
+          "detail": "status=200 body={'ok': False, 'counts': {'source_encounters': 12, 'source_patients': 8, 'target_encounters': 12, 'target_patients': 8}, 'missing': [], 'extra': [], 'mismatched': ['lg-enc-005']}"
+        },
+        {
+          "name": "cutover_refused_on_mismatch",
+          "ok": true,
+          "detail": "status=409 body={'detail': 'per-key reconciliation mismatch blocks cutover', 'error': 'reconcile_failed', 'reconcile': {'ok': False, 'counts': {'source_encounters': 12, 'source_patients': 8, 'target_encounters': 12, 'target_patients': 8}, 'missing': [], 'extra': [], 'mismatched': ['lg-enc-005']}}"
+        },
+        {
+          "name": "legacy_still_writable_before_cutover",
+          "ok": true,
+          "detail": "insert_result=True"
+        },
+        {
+          "name": "reconcile_recovers_after_repair",
+          "ok": true,
+          "detail": "status=200 body={'ok': True, 'counts': {'source_encounters': 12, 'source_patients': 8, 'target_encounters': 12, 'target_patients': 8}, 'missing': [], 'extra': [], 'mismatched': []}"
+        },
+        {
+          "name": "cutover_applies_when_clean",
+          "ok": true,
+          "detail": "status=200 body={'cutover': True, 'reconcile': {'ok': True, 'counts': {'source_encounters': 12, 'source_patients': 8, 'target_encounters': 12, 'target_patients': 8}, 'missing': [], 'extra': [], 'mismatched': []}, 'state': {'patient_cursor': 'lg-pat-08', 'encounter_cursor': 'lg-enc-012', 'patients_migrated': 8, 'encounters_migrated': 12, 'completed': True, 'last_reconcile_ok': True, 'last_reconcile"
+        },
+        {
+          "name": "legacy_is_read_only_after_cutover",
+          "ok": false,
+          "detail": "insert_result=True"
+        },
+        {
+          "name": "migration_refused_after_cutover",
+          "ok": true,
+          "detail": "status=409 err=cutover_applied"
+        },
+        {
+          "name": "rollback_reopens_legacy",
+          "ok": false,
+          "detail": "status=200 insert=(1062, \"Duplicate entry 'lg-enc-900' for key 'PRIMARY'\")"
+        },
+        {
+          "name": "missing_row_detected",
+          "ok": true,
+          "detail": "status=200 body={'ok': False, 'counts': {'source_encounters': 12, 'source_patients': 8, 'target_encounters': 11, 'target_patients': 8}, 'missing': ['lg-enc-012'], 'extra': [], 'mismatched': []}"
+        },
+        {
+          "name": "cutover_refused_on_missing_row",
+          "ok": true,
+          "detail": "status=409 body={'detail': 'per-key reconciliation mismatch blocks cutover', 'error': 'reconcile_failed', 'reconcile': {'ok': False, 'counts': {'source_encounters': 12, 'source_patients': 8, 'target_encounters': 11, 'target_patients': 8}, 'missing': ['lg-enc-012'], 'extra': [], 'mismatched': []}}"
+        }
+      ],
+      "check_count": 17,
+      "checks_passed": 15,
+      "error": "",
+      "duration_ms": 1093
+    }
+  ]
+}

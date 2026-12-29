@@ -1,0 +1,11 @@
+--- a/internal/cutover/cutover.go
++++ b/internal/cutover/cutover.go
+@@ -229,7 +229,7 @@
+ 	ids := []string{}
+ 	for _, c := range cands {
+ 		escAt := c.createdAt.Add(15 * time.Minute)
+-		if !now.After(escAt) {
++		if !now.Before(escAt) {
+ 			continue
+ 		}
+ 		if _, err := tx.ExecContext(ctx, "UPDATE critical_values SET escalated_at=$1, escalated_to='rapid_response' WHERE id=$2", escAt, c.id); err != nil {

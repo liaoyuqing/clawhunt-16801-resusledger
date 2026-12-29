@@ -1,0 +1,97 @@
+=== M14 (G5): integer vital lower bound is dropped so weight 0 passes validation
+applied M14 to internal/triage/triage.go
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from service.Dockerfile
+#1 transferring dockerfile: 744B done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [build 1/4] FROM docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#5 resolve docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db 0.1s done
+#5 DONE 0.1s
+
+#4 [internal] load build context
+#4 transferring context: 3.20MB 0.1s done
+#4 DONE 0.1s
+
+#6 [build 2/4] WORKDIR /build
+#6 CACHED
+
+#7 [build 3/4] COPY services/ /build/
+#7 DONE 10.0s
+
+#8 [build 4/4] RUN go build -trimpath -ldflags="-s -w" -o /out/triaged ./cmd/triaged  && go build -trimpath -ldflags="-s -w" -o /out/medsd ./cmd/medsd  && go build -trimpath -ldflags="-s -w" -o /out/cutoverd ./cmd/cutoverd
+#8 DONE 25.3s
+
+#9 [stage-1 2/4] RUN useradd --system --uid 10001 --create-home resus && mkdir -p /app && chown -R resus:resus /app
+#9 CACHED
+
+#10 [stage-1 3/4] COPY --from=build /out/ /app/
+#10 DONE 0.3s
+
+#11 [stage-1 4/4] WORKDIR /app
+#11 DONE 0.2s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 2.0s done
+#12 exporting manifest sha256:03479f19d5b476ecc0776e80c7775e1246583fd9fe96b8ac51d06ad14c3d1549 0.0s done
+#12 exporting config sha256:2daff005169bb8f42505765d68ef6ce8ef41850e8e639fda0edf1ab17b2aeffb 0.0s done
+#12 exporting attestation manifest sha256:95b46150cb4f7c75e78566b1173b9caf590fd6dbb8d9d7b71405bc25e376c9e5
+#12 exporting attestation manifest sha256:95b46150cb4f7c75e78566b1173b9caf590fd6dbb8d9d7b71405bc25e376c9e5 0.0s done
+#12 exporting manifest list sha256:760a08e5a4024fe4f87b5513c2a058dc3f618227b8851de3784c2558abc73f87 0.0s done
+#12 naming to docker.io/resusledger/services:mut done
+#12 unpacking to docker.io/resusledger/services:mut
+#12 unpacking to docker.io/resusledger/services:mut 0.3s done
+#12 DONE 2.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/swgjelzx4xa6h2s4itjd2ezec
+ Container resusledger-postgres-1 Running 
+ Container resusledger-mysql-1 Running 
+ Container resusledger-kafka-1 Running 
+ Container resusledger-triaged-1 Recreate 
+ Container resusledger-medsd-1 Recreate 
+ Container resusledger-cutoverd-1 Recreate 
+ Container resusledger-cutoverd-1 Recreated 
+ Container resusledger-medsd-1 Recreated 
+ Container resusledger-triaged-1 Recreated 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-triaged-1 Starting 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-cutoverd-1 Starting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-medsd-1 Starting 
+ Container resusledger-triaged-1 Started 
+ Container resusledger-cutoverd-1 Started 
+ Container resusledger-medsd-1 Started 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-triaged-1 Waiting 
+ Container resusledger-medsd-1 Waiting 
+ Container resusledger-cutoverd-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-triaged-1 Healthy 
+ Container resusledger-cutoverd-1 Healthy 
+ Container resusledger-medsd-1 Healthy 
+ Container resusledger-grader-run-686b20242f08 Creating 
+ Container resusledger-grader-run-686b20242f08 Created 
+G5 FAIL checks=12/13 ms=1339
+   FAILED zero_weight_rejected: status=201 err=None
+RESULT label=mutant-M14 passed=0/1
+ended_at=2026-12-29T13:29:20Z apply_exit=0 build_exit=0 up_exit=0 test_exit=1 status=killed duration_ms=64247

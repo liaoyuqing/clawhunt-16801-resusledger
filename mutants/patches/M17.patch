@@ -1,0 +1,11 @@
+--- a/internal/meds/meds.go
++++ b/internal/meds/meds.go
+@@ -483,7 +483,7 @@
+ 	}
+ 	topic := "resus.order.administered"
+ 	if in.Simulate == "outbox_fail" {
+-		topic = "fail"
++		topic = "resus.order.administered"
+ 	}
+ 	payload := core.MustJSON(map[string]any{"event": "order.administered", "order_id": o.ID, "encounter_id": o.EncounterID, "dose_mcg": o.DoseMCG, "weight_kg": kg, "nurse_id": actor, "at": time.Now().UTC().Format(time.RFC3339Nano)})
+ 	if _, err := tx.ExecContext(ctx, "INSERT INTO outbox(topic, key, payload) VALUES ($1,$2,$3::jsonb)", topic, o.ID, string(payload)); err != nil {

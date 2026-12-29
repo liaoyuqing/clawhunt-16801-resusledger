@@ -1,0 +1,100 @@
+=== M23 (G9): receiving signature may reuse the source signer (same-actor guard weakened)
+applied M23 to internal/cutover/cutover.go
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from service.Dockerfile
+#1 transferring dockerfile: 744B 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#2 DONE 0.2s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B 0.0s done
+#3 DONE 0.1s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [build 1/4] FROM docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#5 resolve docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db 0.1s done
+#5 DONE 0.1s
+
+#4 [internal] load build context
+#4 transferring context: 3.20MB 0.2s done
+#4 DONE 0.3s
+
+#6 [build 2/4] WORKDIR /build
+#6 CACHED
+
+#7 [build 3/4] COPY services/ /build/
+#7 DONE 0.4s
+
+#8 [build 4/4] RUN go build -trimpath -ldflags="-s -w" -o /out/triaged ./cmd/triaged  && go build -trimpath -ldflags="-s -w" -o /out/medsd ./cmd/medsd  && go build -trimpath -ldflags="-s -w" -o /out/cutoverd ./cmd/cutoverd
+#8 DONE 21.1s
+
+#9 [stage-1 2/4] RUN useradd --system --uid 10001 --create-home resus && mkdir -p /app && chown -R resus:resus /app
+#9 CACHED
+
+#10 [stage-1 3/4] COPY --from=build /out/ /app/
+#10 DONE 0.3s
+
+#11 [stage-1 4/4] WORKDIR /app
+#11 DONE 0.5s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 3.5s done
+#12 exporting manifest sha256:f4e70dbf5662d43f2a5b58e057b2c83409fe9b34d32cdec311a2444de840ae1d 0.1s done
+#12 exporting config sha256:7e6a8f3eb4fe0b138a38f93eb0ea322cb978147bbd1d82e195aaea7cf64be444 0.1s done
+#12 exporting attestation manifest sha256:28512bc658ccdcd66af9766448eb680c5cfce1fa57af2d9e10126fb8b2d758b7
+#12 exporting attestation manifest sha256:28512bc658ccdcd66af9766448eb680c5cfce1fa57af2d9e10126fb8b2d758b7 0.4s done
+#12 exporting manifest list sha256:38b87f6cc0d13163cc081218fb93de6472a4890065ca377cc3747095614d030e
+#12 exporting manifest list sha256:38b87f6cc0d13163cc081218fb93de6472a4890065ca377cc3747095614d030e 0.2s done
+#12 naming to docker.io/resusledger/services:mut
+#12 naming to docker.io/resusledger/services:mut done
+#12 unpacking to docker.io/resusledger/services:mut
+#12 unpacking to docker.io/resusledger/services:mut 0.6s done
+#12 DONE 5.1s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/y6czmyctp7k2jb04rtkwwg8ip
+ Container resusledger-postgres-1 Running 
+ Container resusledger-mysql-1 Running 
+ Container resusledger-kafka-1 Running 
+ Container resusledger-triaged-1 Recreate 
+ Container resusledger-medsd-1 Recreate 
+ Container resusledger-cutoverd-1 Recreate 
+ Container resusledger-triaged-1 Recreated 
+ Container resusledger-cutoverd-1 Recreated 
+ Container resusledger-medsd-1 Recreated 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-triaged-1 Starting 
+ Container resusledger-medsd-1 Starting 
+ Container resusledger-cutoverd-1 Starting 
+ Container resusledger-triaged-1 Started 
+ Container resusledger-medsd-1 Started 
+ Container resusledger-cutoverd-1 Started 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-triaged-1 Waiting 
+ Container resusledger-medsd-1 Waiting 
+ Container resusledger-cutoverd-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-medsd-1 Healthy 
+ Container resusledger-cutoverd-1 Healthy 
+ Container resusledger-triaged-1 Healthy 
+ Container resusledger-grader-run-cb0be2f7b506 Creating 
+ Container resusledger-grader-run-cb0be2f7b506 Created 
+G9 FAIL checks=11/13 ms=416
+   FAILED same_actor_sign_to_rejected: status=200 err=None
+   FAILED sign_to_complete: status=409 body={'detail': 'sign-to requires pending_to (sign-from first), got completed', 'error': 'invalid_transition'}
+RESULT label=mutant-M23 passed=0/1
+ended_at=2026-12-29T13:38:42Z apply_exit=0 build_exit=0 up_exit=0 test_exit=1 status=killed duration_ms=62195

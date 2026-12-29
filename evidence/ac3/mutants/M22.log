@@ -1,0 +1,98 @@
+=== M22 (G9): sign-to can skip the required sign-from step
+applied M22 to internal/cutover/cutover.go
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from service.Dockerfile
+#1 transferring dockerfile: 744B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [build 1/4] FROM docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db
+#4 resolve docker.io/library/golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db 0.1s done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 3.20MB 0.1s done
+#5 DONE 0.2s
+
+#6 [build 2/4] WORKDIR /build
+#6 CACHED
+
+#7 [build 3/4] COPY services/ /build/
+#7 DONE 0.3s
+
+#8 [build 4/4] RUN go build -trimpath -ldflags="-s -w" -o /out/triaged ./cmd/triaged  && go build -trimpath -ldflags="-s -w" -o /out/medsd ./cmd/medsd  && go build -trimpath -ldflags="-s -w" -o /out/cutoverd ./cmd/cutoverd
+#8 DONE 26.7s
+
+#9 [stage-1 2/4] RUN useradd --system --uid 10001 --create-home resus && mkdir -p /app && chown -R resus:resus /app
+#9 CACHED
+
+#10 [stage-1 3/4] COPY --from=build /out/ /app/
+#10 DONE 0.3s
+
+#11 [stage-1 4/4] WORKDIR /app
+#11 DONE 0.1s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 2.6s done
+#12 exporting manifest sha256:4d1462f6891f389e0dcb8eb6960bac501f5fc55528655bb74a91eb5775ac424e 0.0s done
+#12 exporting config sha256:7d1d4d6ba619d6079041e333dc1446c7b6447c72ea59dd1054e8d7d3b93bfcae 0.0s done
+#12 exporting attestation manifest sha256:bfc36280cb94cc2a63ef19fd9d36e1582df15e5bb955dcd9d358b8e18b4ed280
+#12 exporting attestation manifest sha256:bfc36280cb94cc2a63ef19fd9d36e1582df15e5bb955dcd9d358b8e18b4ed280 0.1s done
+#12 exporting manifest list sha256:f9b6902f630d3ccc0990bef66a15cb4a3b5be48db05495c76b322f15976e19cd 0.0s done
+#12 naming to docker.io/resusledger/services:mut
+#12 naming to docker.io/resusledger/services:mut done
+#12 unpacking to docker.io/resusledger/services:mut
+#12 unpacking to docker.io/resusledger/services:mut 0.3s done
+#12 DONE 3.3s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/gl74h6143ftwt6h2706kggpfe
+ Container resusledger-postgres-1 Running 
+ Container resusledger-mysql-1 Running 
+ Container resusledger-kafka-1 Running 
+ Container resusledger-cutoverd-1 Recreate 
+ Container resusledger-triaged-1 Recreate 
+ Container resusledger-medsd-1 Recreate 
+ Container resusledger-cutoverd-1 Recreated 
+ Container resusledger-triaged-1 Recreated 
+ Container resusledger-medsd-1 Recreated 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-triaged-1 Starting 
+ Container resusledger-cutoverd-1 Starting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-medsd-1 Starting 
+ Container resusledger-triaged-1 Started 
+ Container resusledger-cutoverd-1 Started 
+ Container resusledger-medsd-1 Started 
+ Container resusledger-kafka-1 Waiting 
+ Container resusledger-triaged-1 Waiting 
+ Container resusledger-medsd-1 Waiting 
+ Container resusledger-cutoverd-1 Waiting 
+ Container resusledger-postgres-1 Waiting 
+ Container resusledger-mysql-1 Waiting 
+ Container resusledger-kafka-1 Healthy 
+ Container resusledger-mysql-1 Healthy 
+ Container resusledger-postgres-1 Healthy 
+ Container resusledger-triaged-1 Healthy 
+ Container resusledger-medsd-1 Healthy 
+ Container resusledger-cutoverd-1 Healthy 
+ Container resusledger-grader-run-3e1d6d85c062 Creating 
+ Container resusledger-grader-run-3e1d6d85c062 Created 
+G9 FAIL checks=9/13 ms=580
+   FAILED sign_to_before_sign_from_rejected: status=200 err=None
+   FAILED requester_cannot_sign_from: status=409 err=invalid_transition
+   FAILED sign_from_ok: status=409 body={'detail': 'sign-from requires pending_from, got completed', 'error': 'invalid_transition'}
+   FAILED same_actor_sign_to_rejected: status=200 err=None
+RESULT label=mutant-M22 passed=0/1
+ended_at=2026-12-29T13:37:39Z apply_exit=0 build_exit=0 up_exit=0 test_exit=1 status=killed duration_ms=61643

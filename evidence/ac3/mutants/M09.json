@@ -1,0 +1,79 @@
+{
+  "label": "mutant-M09",
+  "generated_at": "2026-12-29T13:23:16Z",
+  "total": 1,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G4",
+      "description": "order review, dual sign, administration gate, void",
+      "passed": false,
+      "checks": [
+        {
+          "name": "order_placed",
+          "ok": true,
+          "detail": "status=201 body={'id': 'ord-g4-a', 'encounter_id': 'enc-001', 'zone': 'ED', 'drug': 'epinephrine', 'dose_mcg': 100, 'status': 'placed', 'placed_by': 'dr-1', 'reviewed_by': None, 'cosigned_by': None, 'administered_by': None, 'voided_by': None, 'void_reason': None, 'payload_hash': '4a15d5d5f0fd64ce2429db4132a91a6554d5f8df5c6c52b3f04aba3312dbfb99', 'created_at': '2026-12-29T13:23:17.141712Z', 'update"
+        },
+        {
+          "name": "same_actor_review_rejected",
+          "ok": false,
+          "detail": "status=200 err=None"
+        },
+        {
+          "name": "skip_level_administer_rejected",
+          "ok": true,
+          "detail": "status=409 err=invalid_transition"
+        },
+        {
+          "name": "review_by_pharmacist",
+          "ok": false,
+          "detail": "status=409 body={'detail': 'review requires status placed, got reviewed', 'error': 'invalid_transition'}"
+        },
+        {
+          "name": "same_actor_cosign_rejected",
+          "ok": false,
+          "detail": "status=200 err=None"
+        },
+        {
+          "name": "wrong_role_cosign_rejected",
+          "ok": true,
+          "detail": "status=403 err=forbidden_role"
+        },
+        {
+          "name": "cosign_by_second_physician",
+          "ok": false,
+          "detail": "status=409 body={'detail': 'cosign requires status reviewed, got cosigned', 'error': 'invalid_transition'}"
+        },
+        {
+          "name": "void_requires_reason",
+          "ok": true,
+          "detail": "status=422 err=reason_required"
+        },
+        {
+          "name": "prescriber_cannot_void",
+          "ok": true,
+          "detail": "status=409 err=same_actor"
+        },
+        {
+          "name": "voided_by_other_physician",
+          "ok": true,
+          "detail": "status=200 body={'id': 'ord-g4-b', 'encounter_id': 'enc-002', 'zone': 'ED', 'drug': 'epinephrine', 'dose_mcg': 100, 'status': 'voided', 'placed_by': 'dr-1', 'reviewed_by': None, 'cosigned_by': None, 'administered_by': None, 'voided_by': 'dr-3', 'void_reason': 'duplicate order', 'payload_hash': '17bf68d3a80bd5337b30937100574ea55f890d0b48f5230432e26d8699816df5', 'created_at': '2026-12-29T13:23:17.31"
+        },
+        {
+          "name": "voided_order_cannot_advance",
+          "ok": true,
+          "detail": "status=409 err=invalid_transition"
+        },
+        {
+          "name": "order_readback",
+          "ok": true,
+          "detail": "status=200 status_field=cosigned"
+        }
+      ],
+      "check_count": 12,
+      "checks_passed": 8,
+      "error": "",
+      "duration_ms": 487
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+--- a/internal/triage/triage.go
++++ b/internal/triage/triage.go
+@@ -507,7 +507,7 @@
+ 		}
+ 		seq = 1
+ 	} else {
+-		if strings.TrimSpace(in.Reason) == "" {
++		if strings.TrimSpace(in.Reason) == "never" {
+ 			core.Fail(w, core.Err(http.StatusUnprocessableEntity, "reason_required", "corrections require a reason"))
+ 			return
+ 		}

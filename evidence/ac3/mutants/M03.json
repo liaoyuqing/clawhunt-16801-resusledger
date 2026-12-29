@@ -1,0 +1,99 @@
+{
+  "label": "mutant-M03",
+  "generated_at": "2026-12-29T13:17:24Z",
+  "total": 1,
+  "passed": 0,
+  "groups": [
+    {
+      "group": "G1",
+      "description": "triage/vitals/allergy version chains",
+      "passed": false,
+      "checks": [
+        {
+          "name": "triage_v1_created",
+          "ok": true,
+          "detail": "status=201 version=1"
+        },
+        {
+          "name": "triage_v2_appended",
+          "ok": true,
+          "detail": "status=201 version=2"
+        },
+        {
+          "name": "version_chain_kept",
+          "ok": true,
+          "detail": "status=200 versions=[1, 2]"
+        },
+        {
+          "name": "current_is_latest",
+          "ok": true,
+          "detail": "status=200 version=2"
+        },
+        {
+          "name": "overwrite_rejected",
+          "ok": false,
+          "detail": "status=409 err=overwrite_allowed"
+        },
+        {
+          "name": "overwrite_did_not_add_version",
+          "ok": true,
+          "detail": "count=2"
+        },
+        {
+          "name": "missing_field_distinct",
+          "ok": true,
+          "detail": "status=422 err=missing_field detail=vitals.weight_kg"
+        },
+        {
+          "name": "empty_string_is_not_missing",
+          "ok": true,
+          "detail": "status=422 err=empty_field"
+        },
+        {
+          "name": "typed_vital_rejected",
+          "ok": true,
+          "detail": "status=422 err=invalid_field"
+        },
+        {
+          "name": "allergy_v1_active",
+          "ok": true,
+          "detail": "status=201 body={'id': 'alg-1119e6a51bc0d8af', 'encounter_id': 'enc-001', 'version': 1, 'substance': 'penicillin', 'reaction': 'rash', 'status': 'active', 'author_id': 'tn-1', 'created_at': '2026-12-29T13:17:24.755237Z'}"
+        },
+        {
+          "name": "allergy_v2_refuted_empty_reaction_ok",
+          "ok": true,
+          "detail": "status=201 body={'id': 'alg-c97bcb6a542237f3', 'encounter_id': 'enc-001', 'version': 2, 'substance': 'penicillin', 'reaction': '', 'status': 'refuted', 'author_id': 'tn-1', 'created_at': '2026-12-29T13:17:24.76286Z'}"
+        },
+        {
+          "name": "allergy_chain_latest_refuted",
+          "ok": true,
+          "detail": "status=200 count=2"
+        },
+        {
+          "name": "allergy_missing_substance",
+          "ok": true,
+          "detail": "status=422 err=missing_field detail=substance"
+        },
+        {
+          "name": "allergy_empty_substance",
+          "ok": true,
+          "detail": "status=422 err=empty_field"
+        },
+        {
+          "name": "allergy_overwrite_rejected",
+          "ok": false,
+          "detail": "status=409 err=overwrite_allowed"
+        },
+        {
+          "name": "db_trigger_blocks_update",
+          "ok": true,
+          "detail": "{'S': 'ERROR', 'V': 'ERROR', 'C': 'P0001', 'M': 'append_only table triage_versions: UPDATE is forbidden', 'W': 'PL/pgSQL"
+        }
+      ],
+      "check_count": 16,
+      "checks_passed": 14,
+      "error": "",
+      "duration_ms": 163
+    }
+  ]
+}
