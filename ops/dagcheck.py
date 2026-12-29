@@ -16,12 +16,18 @@ EDGES = [
 ]
 
 
+TEXT_EXT = {".json", ".jsonl", ".md", ".txt", ".go", ".py", ".sh", ".sql", ".yaml", ".yml", ".mmd", ".toml", ".patch", ".log"}
+
+
 def sha256_file(path):
-    """SHA-256 of the repository text form: CRLF is normalised to LF before
-    hashing, so a Windows worktree and a fresh LF clone agree."""
+    """SHA-256 of the repository text form: text files normalise CRLF to LF before
+    hashing so a Windows CRLF worktree and a fresh LF clone agree; binary files
+    are hashed as-is."""
     h = hashlib.sha256()
     with open(path, "rb") as f:
-        data = f.read().replace(b"\r\n", b"\n")
+        data = f.read()
+    if os.path.splitext(path)[1].lower() in TEXT_EXT:
+        data = data.replace(b"\r\n", b"\n")
     h.update(data)
     return h.hexdigest()
 

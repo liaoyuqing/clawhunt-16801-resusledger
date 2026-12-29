@@ -8,10 +8,17 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+TEXT_EXT = {".json", ".jsonl", ".md", ".txt", ".go", ".py", ".sh", ".sql", ".yaml", ".yml", ".mmd", ".toml", ".patch", ".log"}
+
+
 def sha(path):
-    """SHA-256 of the repository text form (CRLF normalised to LF)."""
+    """SHA-256 of the repository text form: text files normalise CRLF to LF before
+    hashing so a Windows CRLF worktree and a fresh LF clone agree; binary files
+    are hashed as-is."""
     with open(path, "rb") as f:
-        data = f.read().replace(b"\r\n", b"\n")
+        data = f.read()
+    if os.path.splitext(path)[1].lower() in TEXT_EXT:
+        data = data.replace(b"\r\n", b"\n")
     return hashlib.sha256(data).hexdigest()
 
 

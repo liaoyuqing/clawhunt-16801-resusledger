@@ -104,6 +104,7 @@ Mutation testing can be limited for a quick check: RESUS_MUTANTS=M01,M17,M27,M32
 - The sealed digest manifest in evidence/ac5/sealed.sha256 was finalised after the trial artefact was
   collected; grader, seeds, compose, instruction, skeleton and reference were unchanged from before the
   trial started. Only grading-adjacent tooling changed afterwards (see trial.json seal_note and REVIEW.md).
+- evidence/ac3/kill-matrix.jsonl keeps 34 raw records (the first-pass M27 invalid and M30 survived lines plus their corrected reruns); ops/mutants.py summarize deduplicates by mutant id to 32 valid mutants, 32 killed, 0 survived, 0 timeout.
 - No real patients, no PHI, no credentials, no network dependencies. Third-party licences: THIRD_PARTY.md
   and docs/sbom.json. First-party: Apache-2.0 (LICENSE, NOTICE), AI training/evaluation permitted
   (docs/RIGHTS.md).
