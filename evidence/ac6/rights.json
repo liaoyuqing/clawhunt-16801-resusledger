@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T14:15:56.435248+00:00",
+  "generated_at": "2026-12-29T14:39:28.767065+00:00",
   "checks": {
     "apache_license_file": true,
     "third_party_notice": true,
@@ -10,7 +10,7 @@
     "no_non_synthetic_mail": true,
     "no_unmarked_fixture": true
   },
-  "scanned_files": 141,
+  "scanned_files": 145,
   "seed_files_checked": [
     "environment/seed/mysql/001_schema.sql",
     "environment/seed/mysql/002_seed.sql",
